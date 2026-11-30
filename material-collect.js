@@ -251,7 +251,10 @@
 
   function defaultConfig() {
     return {
-      localFolderId: SYSTEM_FOLDER.id,
+      localStoreMode: '已有文件夹',
+      localFolderId: '',
+      localParentId: '',
+      localFolderName: '',
       tags: [],
       creative: '',
       nameTpl: DEFAULT_NAME,
@@ -264,7 +267,7 @@
       trimSec: 4,
       trimStart: 0,
       trimEnd: 10,
-      uploadXmp: '是',
+      uploadXmp: '否',
       filterDup: true,
       folderMode: '已有文件夹',
       targetFolder: '',
@@ -366,6 +369,9 @@
       var cfg = defaultConfig();
       cfg.creative = pick(USERS, i);
       cfg.configured = true;
+      cfg.localStoreMode = '已有文件夹';
+      cfg.localFolderId = SYSTEM_FOLDER.id;
+      cfg.uploadXmp = '是';
       cfg.nameTpl = pick(['塔防打蛇_{编号}', '竞品竖版_{编号}_{创意人}', '口播混剪_{编号}'], i);
       cfg.targetFolder = pick(XMP_FOLDERS, i);
       if (i % 3 === 0) cfg.trim = false;
@@ -890,6 +896,21 @@
     onChange: function () { clearError('cfgLocalFolderItem'); }
   });
 
+  var cfgLocalParentApi = bindFolderTreeSelect({
+    wrapId: 'cfgLocalParentWrap',
+    triggerId: 'cfgLocalParentTrigger',
+    panelId: 'cfgLocalParentPanel',
+    labelId: 'cfgLocalParentLabel',
+    listId: 'cfgLocalParentList',
+    searchId: 'cfgLocalParentSearch',
+    clearId: 'cfgLocalParentClear',
+    placeholder: '请选择',
+    getValue: function () { return state.cfg.localParentId; },
+    setValue: function (v) { state.cfg.localParentId = v || ''; },
+    getRoots: function () { return LOCAL_FOLDERS; },
+    getPath: function (id) { return getLocalFolderPath(id); }
+  });
+
   function bindCascadeMultiSelect(cfg) {
     var wrap = $(cfg.wrapId);
     var trigger = $(cfg.triggerId);
@@ -1371,6 +1392,14 @@
     }
   }
 
+  function syncLocalStoreMode() {
+    var create = state.cfg.localStoreMode === '创建文件夹';
+    var existing = $('cfgLocalFolderItem');
+    var createBlock = $('cfgLocalCreateBlock');
+    if (existing) existing.classList.toggle('is-hidden', create);
+    if (createBlock) createBlock.classList.toggle('is-hidden', !create);
+  }
+
   function syncXmpBlock() {
     var show = state.cfg.uploadXmp === '是';
     var block = $('cfgXmpBlock');
@@ -1388,6 +1417,12 @@
     if (createBlock) createBlock.classList.toggle('is-hidden', !create);
   }
 
+  UI.bindSeg('cfgLocalStoreSeg', function (v) {
+    state.cfg.localStoreMode = v;
+    if (v === '已有文件夹') clearError('cfgLocalFolderNameItem');
+    else clearError('cfgLocalFolderItem');
+    syncLocalStoreMode();
+  });
   UI.bindSeg('cfgXmpSeg', function (v) {
     state.cfg.uploadXmp = v;
     syncXmpBlock();
@@ -1432,12 +1467,13 @@
     });
   });
 
-  ['cfgNameInput', 'cfgFolderNameInput'].forEach(function (id) {
+  ['cfgNameInput', 'cfgFolderNameInput', 'cfgLocalFolderNameInput'].forEach(function (id) {
     var el = $(id);
     if (el) el.addEventListener('input', function () {
       syncMetaTags(id);
       if (id === 'cfgNameInput') clearError('cfgNameItem');
       if (id === 'cfgFolderNameInput') clearError('cfgFolderNameItem');
+      if (id === 'cfgLocalFolderNameInput') clearError('cfgLocalFolderNameItem');
     });
   });
 
@@ -1453,10 +1489,11 @@
 
   function fillConfigForm(cfg) {
     state.cfg = Object.assign(defaultConfig(), cfg || {});
-    if (!state.cfg.localFolderId) state.cfg.localFolderId = SYSTEM_FOLDER.id;
+    if (!state.cfg.localStoreMode) state.cfg.localStoreMode = '已有文件夹';
     if (!Array.isArray(state.cfg.tags)) state.cfg.tags = [];
     state.sizeGroup = state.cfg.sizeGroup || '竖版(9:16)';
     $('cfgNameInput').value = state.cfg.nameTpl || DEFAULT_NAME;
+    $('cfgLocalFolderNameInput').value = state.cfg.localFolderName || '';
     $('cfgFolderNameInput').value = state.cfg.folderName || DEFAULT_FOLDER_NAME;
     $('cfgTrimSec').value = state.cfg.trimSec;
     $('cfgTrimStart').value = state.cfg.trimStart;
@@ -1470,13 +1507,16 @@
       el.setAttribute('aria-pressed', on ? 'true' : 'false');
     });
 
+    UI.setSegValue('cfgLocalStoreSeg', state.cfg.localStoreMode);
     UI.setSegValue('cfgXmpSeg', state.cfg.uploadXmp);
     UI.setSegValue('cfgFolderSeg', state.cfg.folderMode);
     $('cfgSizeWrap').classList.toggle('is-hidden', !state.cfg.resize);
     syncSizeLabel();
     syncTrimFields();
+    syncLocalStoreMode();
     syncXmpBlock();
     if (cfgLocalFolderApi) cfgLocalFolderApi.syncLabel();
+    if (cfgLocalParentApi) cfgLocalParentApi.syncLabel();
     if (cfgCreativeApi) cfgCreativeApi.syncLabel();
     if (cfgTargetApi) cfgTargetApi.syncLabel();
     if (cfgParentApi) cfgParentApi.syncLabel();
@@ -1492,7 +1532,7 @@
     });
     syncMetaTags('cfgNameInput');
     syncMetaTags('cfgFolderNameInput');
-    ['cfgLocalFolderItem', 'cfgCreativeItem', 'cfgNameItem', 'cfgTargetFolderItem', 'cfgFolderNameItem'].forEach(clearError);
+    ['cfgLocalFolderItem', 'cfgLocalFolderNameItem', 'cfgCreativeItem', 'cfgNameItem', 'cfgTargetFolderItem', 'cfgFolderNameItem'].forEach(clearError);
   }
 
   function openConfig(task) {
@@ -1512,7 +1552,12 @@
 
   function validateConfig() {
     var ok = true;
-    if (!state.cfg.localFolderId) {
+    if (state.cfg.localStoreMode === '创建文件夹') {
+      if (!($('cfgLocalFolderNameInput').value || '').trim()) {
+        setError('cfgLocalFolderNameItem', true);
+        ok = false;
+      }
+    } else if (!state.cfg.localFolderId) {
       setError('cfgLocalFolderItem', true);
       ok = false;
     }
@@ -1540,6 +1585,7 @@
 
   function collectConfig() {
     state.cfg.nameTpl = ($('cfgNameInput').value || '').trim();
+    state.cfg.localFolderName = ($('cfgLocalFolderNameInput').value || '').trim();
     state.cfg.folderName = ($('cfgFolderNameInput').value || '').trim();
     state.cfg.trimSec = Number($('cfgTrimSec').value) || 0;
     state.cfg.trimStart = Number($('cfgTrimStart').value) || 0;
@@ -1574,6 +1620,14 @@
     return parts.length ? parts.join('、') : '—';
   }
 
+  function detailLocalFolder(cfg) {
+    if (cfg.localStoreMode === '创建文件夹') {
+      var parent = cfg.localParentId ? ((getLocalFolderPath(cfg.localParentId) || cfg.localParentId) + ' / ') : '';
+      return parent + (cfg.localFolderName || '—');
+    }
+    return cfg.localFolderId ? (getLocalFolderPath(cfg.localFolderId) || cfg.localFolderId) : '—';
+  }
+
   function detailXmpFolder(cfg) {
     if (cfg.uploadXmp !== '是') return '—';
     if (cfg.folderMode === '创建文件夹') {
@@ -1596,7 +1650,7 @@
       ['创意人', cfg.creative || task.creator || '—'],
       ['素材名称', cfg.nameTpl || '—'],
       ['编辑操作', detailEditOps(cfg)],
-      ['本地文件夹', cfg.localFolderId ? (getLocalFolderPath(cfg.localFolderId) || cfg.localFolderId) : '—'],
+      ['本地文件夹', detailLocalFolder(cfg)],
       ['XMP文件夹', detailXmpFolder(cfg)]
     ];
     grid.innerHTML = items.map(function (it) {

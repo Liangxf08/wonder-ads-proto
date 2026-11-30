@@ -142,6 +142,16 @@
       <div class="drawer__body">
         <!-- 命名 -->
         <div class="cfg-section">
+          <div class="form-item">
+            <label class="form-item__label">本地存储</label>
+            <div class="form-item__control">
+              <div class="seg" id="cfgLocalStoreSeg" role="group" aria-label="本地存储">
+                <button type="button" class="seg__item is-active" data-value="已有文件夹">已有文件夹</button>
+                <button type="button" class="seg__item" data-value="创建文件夹">创建文件夹</button>
+              </div>
+            </div>
+          </div>
+
           <div class="form-item" id="cfgLocalFolderItem">
             <label class="form-item__label is-required">本地文件夹</label>
             <div class="form-item__control" id="cfgLocalFolderWrap">
@@ -160,6 +170,40 @@
                 <div class="search-select-panel__list folder-tree-panel__list" id="cfgLocalFolderList"></div>
               </div>
               <div class="form-item__error">请选择本地文件夹</div>
+            </div>
+          </div>
+
+          <div class="folder-create is-hidden" id="cfgLocalCreateBlock">
+            <div class="form-item" id="cfgLocalParentItem">
+              <label class="form-item__label">
+                <span class="form-item__label-row">
+                  父级文件夹
+                  <span class="form-help" data-tip="父级文件夹为空时，默认创建一级文件夹。" aria-label="说明" tabindex="0">?</span>
+                </span>
+              </label>
+              <div class="form-item__control" id="cfgLocalParentWrap">
+                <button class="select-trigger" type="button" id="cfgLocalParentTrigger">
+                  <span class="select-trigger__text" id="cfgLocalParentLabel"><span class="muted">请选择</span></span>
+                  <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+                </button>
+                <button class="select-clear" type="button" id="cfgLocalParentClear" aria-label="清除">
+                  <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+                </button>
+                <div class="search-select-panel folder-tree-panel" id="cfgLocalParentPanel">
+                  <div class="search-select-panel__search">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+                    <input type="text" id="cfgLocalParentSearch" placeholder="搜索" autocomplete="off" />
+                  </div>
+                  <div class="search-select-panel__list folder-tree-panel__list" id="cfgLocalParentList"></div>
+                </div>
+              </div>
+            </div>
+            <div class="form-item" id="cfgLocalFolderNameItem">
+              <label class="form-item__label is-required">文件夹名称</label>
+              <div class="form-item__control">
+                <input class="input" id="cfgLocalFolderNameInput" type="text" placeholder="请输入" autocomplete="off" />
+                <div class="form-item__error">请输入文件夹名称</div>
+              </div>
             </div>
           </div>
 
@@ -306,8 +350,8 @@
             <label class="form-item__label">上传 XMP</label>
             <div class="form-item__control">
               <div class="seg" id="cfgXmpSeg" role="group" aria-label="上传XMP">
-                <button type="button" class="seg__item is-active" data-value="是">是</button>
-                <button type="button" class="seg__item" data-value="否">否</button>
+                <button type="button" class="seg__item" data-value="是">是</button>
+                <button type="button" class="seg__item is-active" data-value="否">否</button>
               </div>
             </div>
           </div>

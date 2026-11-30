@@ -264,6 +264,11 @@
   margin-bottom: 0;
 }
 
+/* 创建文件夹的名称是分组末项，仍需与下一项「创意人」保持行距 */
+#configDrawer #cfgLocalFolderNameItem {
+  margin-bottom: var(--modal-form-item-gap, 20px);
+}
+
 #configDrawer .cfg-form-divider {
   height: 1px;
   margin: 20px 0;
@@ -451,6 +456,7 @@
 .size-select-wrap.is-hidden,
 .folder-existing.is-hidden,
 .folder-create.is-hidden,
+#cfgLocalFolderItem.is-hidden,
 #cfgDupItem.is-hidden {
   display: none !important;
 }
