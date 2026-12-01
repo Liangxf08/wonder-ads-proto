@@ -27,6 +27,21 @@
   font-variant-numeric: tabular-nums;
 }
 
+.cell-product {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.cell-product__name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
 .status-dot--warning::before {
   background: var(--color-warning-6, #FF7D00);
 }

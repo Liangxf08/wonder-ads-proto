@@ -1,0 +1,30 @@
+/* 工具 / 任务中心 / 下载任务 */
+
+.filter-bar > .filter-item {
+  width: 200px;
+  flex: 0 0 200px;
+  max-width: 200px;
+}
+
+.filter-bar > .filter-item--date {
+  width: 280px;
+  flex: 0 0 280px;
+  max-width: 280px;
+}
+
+.filter-bar > .filter-item:has(.is-open) {
+  z-index: 5;
+}
+
+.cell-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.data-table th.col-action,
+.data-table td.col-action {
+  position: sticky;
+  right: 0;
+  white-space: nowrap;
+}

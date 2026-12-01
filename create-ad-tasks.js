@@ -27,81 +27,12 @@
     '40133：请求过于频繁'
   ];
 
-  /* 平台、产品与推广页同一套：选项无平台图标的是平台；产品随平台加载并带图标 */
   var ICON_BASE = /\/share-site\//.test(location.pathname) ? '../素材/平台图标/' : '素材/平台图标/';
   var PLATFORM_ICONS = {
     'TikTok Minis': ICON_BASE + 'TikTok.png',
     Android: ICON_BASE + 'Android.png',
     iOS: ICON_BASE + 'iOS.png'
   };
-  var PLATFORMS = ['TikTok Minis', 'Android', 'iOS'];
-  var MINIS_SEED = [
-    ['44760363', 'Fun Overload'],
-    ['44760156', 'Mind Block'],
-    ['44760356', 'Brainy Find'],
-    ['44760195', 'Life Story'],
-    ['44760190', 'Brain Mix'],
-    ['44758636', 'Flow Mix'],
-    ['44759962', 'Life Choice'],
-    ['44759891', 'Life Path'],
-    ['44760174', 'Brainy Breakout'],
-    ['44760164', 'Mind Escape'],
-    ['44759426', 'Flow Master'],
-    ['44759081', 'Brainy Win'],
-    ['44758892', 'Path Flow'],
-    ['44760064', 'Wukong Out'],
-    ['44759538', 'Help Wukong'],
-    ['44758558', 'Draw Rescue Wukong'],
-    ['44759245', 'Save Wukong'],
-    ['44760080', 'Tidy Hotpot'],
-    ['44760005', 'Food Sort'],
-    ['44759186', 'Hotpot Master'],
-    ['44758887', 'Hyper Desh'],
-    ['44760172', 'Sort Coin'],
-    ['44759899', 'Sort Coin Master'],
-    ['44758632', 'Piggy Coin Sort'],
-    ['44759913', 'Sand Ball Drop'],
-    ['44759682', 'Ball Sand'],
-    ['44759628', 'Ball Run'],
-    ['44759541', 'Brain Queen'],
-    ['44758400', 'Brain Power Queen'],
-    ['44758366', 'Eye Track'],
-    ['44760215', '言葉を探す'],
-    ['44759979', '文字の宝探し！'],
-    ['44759157', '文字の奥に小文字'],
-    ['44760160', '文字の中に文字!'],
-    ['44760022', 'Count Sprint'],
-    ['44759917', 'Digit Merge'],
-    ['44759513', 'Diamond Match'],
-    ['44758889', 'Diamond ASMR'],
-    ['44758476', 'Gems Color Puzzle'],
-    ['44759278', 'Brain Power King'],
-    ['44760120', 'Word Dig'],
-    ['44759570', 'Cute Gun Bump'],
-    ['44758408', 'Word Player'],
-    ['44759961', 'Card Group'],
-    ['44759636', 'Dual Gun Clash'],
-    ['44758881', 'Card Assort'],
-    ['44759773', 'Tile Stack!'],
-    ['44758456', 'Sort Stack'],
-    ['44760310', 'Mad Moto'],
-    ['44760203', 'Color Tetris']
-  ];
-  var APP_SEED = [
-    ['10001', 'Life Story', 'Android'],
-    ['10002', 'Flow Master', 'Android'],
-    ['10003', 'Path Flow', 'Android'],
-    ['10004', 'Brain Power King', 'iOS'],
-    ['10005', 'Word Dig', 'iOS'],
-    ['10006', 'Cute Gun Bump', 'iOS'],
-    ['10007', 'Mad Moto', 'Android'],
-    ['10008', 'Color Tetris', 'iOS']
-  ];
-  var PRODUCTS = MINIS_SEED.map(function (item) {
-    return { productId: item[0], name: item[1], platform: 'TikTok Minis' };
-  }).concat(APP_SEED.map(function (item) {
-    return { productId: item[0], name: item[1], platform: item[2] };
-  }));
 
   var accountSerial = 1;
 
@@ -493,9 +424,9 @@
     var campaign = levelStats(task, 'campaign');
     var group = levelStats(task, 'adGroup');
     var ad = levelStats(task, 'ad');
-    return '系列 ' + campaign.ok + '/' + campaign.total +
-      ' · 组 ' + group.ok + '/' + group.total +
-      ' · 广告 ' + ad.ok + '/' + ad.total;
+    return '系列：' + campaign.ok + '/' + campaign.total +
+      '；组：' + group.ok + '/' + group.total +
+      '；广告：' + ad.ok + '/' + ad.total;
   }
 
   function failCount(task) {
@@ -592,7 +523,7 @@
   }
 
   var state = {
-    draft: { channel: '', platform: [], product: [], account: '', status: '', creator: '', start: null, end: null },
+    draft: { channel: '', account: '', status: '', creator: '', start: null, end: null },
     applied: null,
     page: 1,
     pageSize: 20,
@@ -627,38 +558,15 @@
     });
   }
 
-  function productOptions() {
-    return PRODUCTS.filter(function (item) {
-      return !state.draft.platform.length || state.draft.platform.indexOf(item.platform) >= 0;
-    }).map(function (item) { return item.name; });
-  }
-
-  function productPlatform(name) {
-    var i;
-    for (i = 0; i < PRODUCTS.length; i += 1) {
-      if (PRODUCTS[i].name === name) return PRODUCTS[i].platform;
-    }
-    return '';
-  }
-
   function productIconHtml(platform) {
     var src = PLATFORM_ICONS[platform];
     if (!src) return '';
     return '<span class="select-option-icon"><img src="' + src + '" alt="" /></span>';
   }
 
-  function pruneProducts() {
-    var allowed = productOptions();
-    state.draft.product = (state.draft.product || []).filter(function (name) {
-      return allowed.indexOf(name) >= 0;
-    });
-  }
-
   function applyFilters() {
     state.applied = {
       channel: state.draft.channel || '',
-      platform: (state.draft.platform || []).slice(),
-      product: (state.draft.product || []).slice(),
       account: state.draft.account || '',
       status: state.draft.status || '',
       creator: state.draft.creator || '',
@@ -681,8 +589,6 @@
     var account = applied.account || '';
     return tasks.filter(function (task) {
       if (applied.channel && task.channel !== applied.channel) return false;
-      if (applied.platform.length && applied.platform.indexOf(task.platform) < 0) return false;
-      if (applied.product.length && applied.product.indexOf(task.productName) < 0) return false;
       if (!matchAccountKw(task, account)) return false;
       if (applied.status && task.status !== applied.status) return false;
       if (applied.creator && task.creator !== applied.creator) return false;
@@ -731,12 +637,14 @@
       body.innerHTML = pageRows.map(function (task) {
         var names = accountNames(task);
         var progress = progressText(task);
+        var productName = task.productName || '-';
         return '<tr>' +
           '<td>' + idCell(task.id) + '</td>' +
           '<td class="cell-ellipsis" title="' + escapeHtml(task.channel || '') + '">' + escapeHtml(task.channel || '-') + '</td>' +
-          '<td class="cell-ellipsis" title="' + escapeHtml(task.platform || '') + '">' + escapeHtml(task.platform || '-') + '</td>' +
-          '<td class="cell-ellipsis" title="' + escapeHtml(task.productName || '') + '">' + escapeHtml(task.productName || '-') + '</td>' +
           '<td>' + accountCell(names) + '</td>' +
+          '<td><span class="cell-product" title="' + escapeHtml(productName) + '">' +
+            productIconHtml(task.platform) +
+            '<span class="cell-product__name">' + escapeHtml(productName) + '</span></span></td>' +
           '<td>' + statusHtml(task.status) + '</td>' +
           '<td class="cell-ellipsis cell-progress" title="' + escapeHtml(progress) + '">' + escapeHtml(progress) + '</td>' +
           '<td>' + escapeHtml(task.creator || '-') + '</td>' +
@@ -938,7 +846,6 @@
     state.draft.end = dateApi.getEnd();
   }
 
-  var productApi = null;
   var accountApi = UI.bindInputClearable({
     wrapId: 'accountKeywordWrap',
     inputId: 'accountKeyword',
@@ -961,48 +868,6 @@
     getValue: function () { return state.draft.channel; },
     onChange: function (v) { state.draft.channel = v; }
   });
-
-  var platformApi = UI.bindMultiSelect({
-    wrapId: 'platformWrap',
-    triggerId: 'platformTrigger',
-    panelId: 'platformPanel',
-    labelId: 'platformLabel',
-    listId: 'platformList',
-    clearId: 'platformClear',
-    prefix: '平台：',
-    getOptions: function () { return PLATFORMS.slice(); },
-    getSelected: function () { return state.draft.platform; },
-    setSelected: function (arr) {
-      state.draft.platform = arr || [];
-      pruneProducts();
-      if (productApi) productApi.render();
-    }
-  });
-
-  productApi = UI.bindMultiSelect({
-    wrapId: 'productWrap',
-    triggerId: 'productTrigger',
-    panelId: 'productPanel',
-    labelId: 'productLabel',
-    listId: 'productList',
-    selectedId: 'productSelected',
-    searchId: 'productSearch',
-    countId: 'productCount',
-    selectAllId: 'productSelectAll',
-    clearId: 'productClear',
-    prefix: '产品：',
-    getOptions: productOptions,
-    getIconHtml: function (name) { return productIconHtml(productPlatform(name)); },
-    getSelected: function () { return state.draft.product; },
-    setSelected: function (arr) { state.draft.product = arr || []; }
-  });
-  var productPanelClearBtn = $('productPanelClear');
-  if (productPanelClearBtn) {
-    productPanelClearBtn.addEventListener('click', function () {
-      state.draft.product = [];
-      if (productApi) productApi.render();
-    });
-  }
 
   var statusApi = UI.bindSingleSelect({
     wrapId: 'statusWrap',
@@ -1051,14 +916,10 @@
 
   function resetMain() {
     state.draft.channel = '';
-    state.draft.platform = [];
-    state.draft.product = [];
     state.draft.account = '';
     state.draft.status = '';
     state.draft.creator = '';
     if (channelApi) channelApi.syncLabel('');
-    if (platformApi) platformApi.render();
-    if (productApi) productApi.render();
     if (accountApi) accountApi.clear();
     if (statusApi) statusApi.syncLabel('');
     if (creatorApi) creatorApi.syncLabel('');

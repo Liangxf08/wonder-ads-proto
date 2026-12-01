@@ -96,19 +96,46 @@
     id: '',
     draftStatus: '',
     appliedStatus: '',
+    appliedKeyword: '',
     page: 1,
     pageSize: 20,
     paginationBound: false
   };
 
-  var pendingId = '';
+  var pendingConfirm = null;
+  var selectedKeys = {};
 
-  var NAME_HEAD = {
-    '素材': '素材名称',
-    '推广系列': '推广系列名称',
-    '广告组': '广告组名称',
-    '广告': '广告名称'
-  };
+  var MATERIAL_BASES = ['CountSprint', 'DigitMerge', 'WordDig', 'MadMoto', 'DiamondMatch', 'TileStack'];
+  var ENTITY_NAMES = ['Count Sprint', 'Digit Merge', 'Word Dig', 'Mad Moto', 'Diamond Match', 'Tile Stack'];
+  var ACCOUNTS = [
+    { name: 'COUNT_SPRINT_TT_1', id: '7341008810000001' },
+    { name: 'DIGIT_MERGE_TT_2', id: '7341008810000002' },
+    { name: 'WORD_DIG_TT_3', id: '7341008810000003' },
+    { name: 'MAD_MOTO_TT_4', id: '7341008810000004' }
+  ];
+
+  var MATERIAL_COLS = [
+    { check: true, width: 48 },
+    { label: '操作对象', width: 120 },
+    { label: '素材名称', width: 280 },
+    { label: '操作类型', width: 120 },
+    { label: '操作内容', width: 180 },
+    { label: '状态', width: 100 },
+    { label: '说明', width: 180 },
+    { label: '操作', width: 120, action: true }
+  ];
+
+  var PROMO_COLS = [
+    { check: true, width: 48 },
+    { label: '广告账户', width: 200 },
+    { label: '操作对象', width: 120 },
+    { label: '对象明细', width: 200 },
+    { label: '操作类型', width: 120 },
+    { label: '操作内容', width: 180 },
+    { label: '状态', width: 100 },
+    { label: '说明', width: 180 },
+    { label: '操作', width: 120, action: true }
+  ];
 
   function statusHtml(status) {
     var cls = STATUS_DOT[status] || '';
@@ -146,16 +173,50 @@
     return found;
   }
 
+  function changeText(action, index) {
+    if (action === '开启') return '暂停 → 开启';
+    if (action === '暂停') return '开启 → 暂停';
+    if (action === '删除') return index % 2 === 0 ? '暂停 → 删除' : '开启 → 删除';
+    if (action === '修改预算') return '100.00 → 2000.00';
+    if (action === '修改出价') return '1.00 → 1.20';
+    return '-';
+  }
+
   function taskItems(row) {
     var items = [];
+    var material = row.objectName === '素材';
     function push(status, count, message) {
       var i;
       for (i = 0; i < count; i++) {
-        items.push({
-          name: row.objectName + '_' + pad(items.length + 1),
+        var n = items.length;
+        var item = {
+          key: row.id + '-' + (n + 1),
+          action: row.action,
           status: status,
           message: message
-        });
+        };
+        if (material) {
+          item.materialName = MATERIAL_BASES[n % MATERIAL_BASES.length] + '_1080x1920_' + pad(n + 1);
+          item.change = '-';
+        } else {
+          var account = ACCOUNTS[n % ACCOUNTS.length];
+          var product = ENTITY_NAMES[n % ENTITY_NAMES.length];
+          var seq = n + 1;
+          item.accountName = account.name;
+          item.accountId = account.id;
+          item.campaignName = product + '-CAMP-' + seq;
+          item.campaignId = String(1805523000000100 + seq);
+          item.change = changeText(row.action, n);
+          if (row.objectName === '广告组' || row.objectName === '广告') {
+            item.adgroupName = product + '-ADG-' + seq;
+            item.adgroupId = String(1905523000000100 + seq);
+          }
+          if (row.objectName === '广告') {
+            item.adName = product + '-AD-' + seq;
+            item.adId = String(2005523000000100 + seq);
+          }
+        }
+        items.push(item);
       }
     }
     if (row.status === '待开始') {
@@ -172,6 +233,109 @@
       push('已失败', row.fail, '执行失败');
     }
     return items;
+  }
+
+  function ensureItems(row) {
+    if (!row.items) row.items = taskItems(row);
+    return row.items;
+  }
+
+  function recomputeStatus(row) {
+    var items = row.items || [];
+    if (!items.length) return '待开始';
+    var counts = { '已完成': 0, '已失败': 0, '进行中': 0, '待开始': 0, '已取消': 0 };
+    items.forEach(function (item) {
+      if (counts[item.status] != null) counts[item.status] += 1;
+    });
+    var n = items.length;
+    if (counts['进行中'] || (counts['待开始'] && counts['待开始'] !== n)) return '进行中';
+    if (counts['待开始'] === n) return '待开始';
+    if (counts['已完成'] === n) return '已完成';
+    if (counts['已失败'] === n) return '已失败';
+    if (counts['已取消'] === n) return '已取消';
+    if (counts['已失败']) return '已失败';
+    if (counts['已取消']) return '已取消';
+    return '已完成';
+  }
+
+  function syncCounts(row) {
+    var counts = { '已完成': 0, '已失败': 0, '进行中': 0, '待开始': 0, '已取消': 0 };
+    ensureItems(row).forEach(function (item) {
+      if (counts[item.status] != null) counts[item.status] += 1;
+    });
+    row.total = row.items.length;
+    row.success = counts['已完成'];
+    row.fail = counts['已失败'];
+    row.processing = counts['进行中'];
+    row.status = recomputeStatus(row);
+    if (row.status === '已取消') row.fail = counts['已取消'] + counts['已失败'];
+    row.updatedAt = nowText();
+  }
+
+  function itemCanCancel(item) {
+    return item.status === '待开始' || item.status === '进行中';
+  }
+
+  function itemCanRetry(item) {
+    return item.status === '已失败' || item.status === '已取消';
+  }
+
+  function cancelItems(row, keys) {
+    var set = {};
+    (keys || []).forEach(function (key) { set[key] = true; });
+    var found = 0;
+    ensureItems(row).forEach(function (item) {
+      if (!set[item.key] || !itemCanCancel(item)) return;
+      item.status = '已取消';
+      item.message = '-';
+      found += 1;
+    });
+    if (!found) return 0;
+    syncCounts(row);
+    return found;
+  }
+
+  function retryItems(row, keys) {
+    var set = {};
+    (keys || []).forEach(function (key) { set[key] = true; });
+    var found = 0;
+    ensureItems(row).forEach(function (item) {
+      if (!set[item.key] || !itemCanRetry(item)) return;
+      item.status = '进行中';
+      item.message = '-';
+      found += 1;
+    });
+    if (!found) return 0;
+    syncCounts(row);
+    return found;
+  }
+
+  function applyTaskCancel(row) {
+    ensureItems(row).forEach(function (item) {
+      if (item.status === '待开始' || item.status === '进行中') {
+        item.status = '已取消';
+        item.message = '-';
+      }
+    });
+    syncCounts(row);
+    row.status = '已取消';
+    row.fail = Math.max(0, row.total - row.success);
+    row.processing = 0;
+    row.updatedAt = nowText();
+  }
+
+  function applyTaskRetry(row) {
+    ensureItems(row).forEach(function (item) {
+      if (item.status === '已失败' || item.status === '已取消') {
+        item.status = '进行中';
+        item.message = '-';
+      }
+    });
+    syncCounts(row);
+    row.status = '进行中';
+    row.fail = 0;
+    row.processing = ensureItems(row).filter(function (item) { return item.status === '进行中'; }).length;
+    row.updatedAt = nowText();
   }
 
   function inDateRange(row) {
@@ -294,7 +458,7 @@
     shortcutsId: 'dateShortcuts',
     calLeftId: 'dateCalLeft',
     calRightId: 'dateCalRight',
-    prefix: '日期：',
+    prefix: '创建时间：',
     defaultShortcut: 'last7',
     onChange: function (start, end) {
       state.draft.start = start;
@@ -353,6 +517,33 @@
     onChange: function (v) { state.draft.creator = v; }
   });
 
+  function parseMultiLineKw(raw) {
+    return String(raw || '')
+      .split(/[\n\r,，;；\s]+/)
+      .map(function (s) { return s.trim().toLowerCase(); })
+      .filter(Boolean);
+  }
+
+  function bindDetailKeyword(wrapId, inputId, clearId) {
+    var api = UI.bindInputClearable({
+      wrapId: wrapId,
+      inputId: inputId,
+      clearId: clearId
+    });
+    var input = $(inputId);
+    if (input) {
+      input.addEventListener('keydown', function (e) {
+        if (e.key !== 'Enter') return;
+        e.preventDefault();
+        applyDetailQuery();
+      });
+    }
+    return api;
+  }
+
+  var subNameApi = bindDetailKeyword('subNameWrap', 'subNameKeyword', 'subNameClear');
+  var subAccountApi = bindDetailKeyword('subAccountWrap', 'subAccountKeyword', 'subAccountClear');
+
   var subStatusApi = UI.bindSingleSelect({
     wrapId: 'subStatusWrap',
     triggerId: 'subStatusTrigger',
@@ -383,36 +574,106 @@
   }
 
   function detailItems(row) {
-    return taskItems(row).filter(function (item) {
+    var material = row.objectName === '素材';
+    var keyword = String(detailState.appliedKeyword || '').trim().toLowerCase();
+    var tokens = material ? [] : parseMultiLineKw(detailState.appliedKeyword);
+    return ensureItems(row).filter(function (item) {
       if (detailState.appliedStatus && item.status !== detailState.appliedStatus) return false;
-      return true;
+      if (material) {
+        if (!keyword) return true;
+        return String(item.materialName || '').toLowerCase().indexOf(keyword) !== -1;
+      }
+      if (!tokens.length) return true;
+      var name = String(item.accountName || '').toLowerCase();
+      var id = String(item.accountId || '').toLowerCase();
+      return tokens.some(function (token) {
+        return name.indexOf(token) !== -1 || id.indexOf(token) !== -1;
+      });
     });
   }
 
-  function detailField(label, value, wide) {
-    return '<div class="detail-kv' + (wide ? ' detail-kv--wide' : '') + '">' +
-      '<div class="detail-kv__label">' + escapeHtml(label) + '</div>' +
-      '<div class="detail-kv__value">' + value + '</div>' +
-      '</div>';
+  function textCell(value) {
+    var text = value == null || value === '' ? '-' : String(value);
+    return '<td class="cell-ellipsis" title="' + escapeHtml(text) + '">' + escapeHtml(text) + '</td>';
+  }
+
+  function entityCell(name, id) {
+    if (!name && !id) return '<td>-</td>';
+    var idHtml = id
+      ? '<span class="pair__id"><span class="pair__id-text" title="' + escapeHtml(id) + '">' + escapeHtml(id) + '</span>' +
+        '<button class="copy-btn" type="button" data-copy="' + escapeHtml(id) + '" aria-label="复制">' + UI.COPY_ICON + '</button></span>'
+      : '';
+    return '<td><div class="pair"><div class="pair__name" title="' + escapeHtml(name || '-') + '">' + escapeHtml(name || '-') + '</div>' + idHtml + '</div></td>';
+  }
+
+  function objectOf(row, item) {
+    if (row.objectName === '推广系列') return { name: item.campaignName, id: item.campaignId };
+    if (row.objectName === '广告组') return { name: item.adgroupName, id: item.adgroupId };
+    if (row.objectName === '广告') return { name: item.adName, id: item.adId };
+    return { name: '', id: '' };
+  }
+
+  function itemLink(label, act, key, enabled) {
+    return '<button class="link" type="button" data-act="' + act + '" data-key="' + escapeHtml(key) + '"' +
+      (enabled ? '' : ' disabled') + '>' + label + '</button>';
+  }
+
+  function renderSubColumns(material) {
+    var cols = material ? MATERIAL_COLS : PROMO_COLS;
+    var colgroup = $('subColgroup');
+    var head = $('subHead');
+    if (colgroup) {
+      colgroup.innerHTML = cols.map(function (col) {
+        var cls = col.check ? ' class="col-check"' : '';
+        return '<col' + cls + ' data-col-width="' + col.width + '" />';
+      }).join('');
+    }
+    if (head) {
+      head.innerHTML = '<tr>' + cols.map(function (col) {
+        if (col.check) {
+          return '<th class="col-check"><label class="cell-check"><input type="checkbox" id="subCheckAll" aria-label="全选" /></label></th>';
+        }
+        var cls = col.action ? ' class="col-action"' : '';
+        return '<th' + cls + '>' + escapeHtml(col.label) + '</th>';
+      }).join('') + '</tr>';
+    }
+  }
+
+  function syncSubBatch(rows) {
+    var selected = (rows || []).filter(function (item) { return selectedKeys[item.key]; });
+    var cancelBtn = $('subBatchCancelBtn');
+    var retryBtn = $('subBatchRetryBtn');
+    var hasSelection = selected.length > 0;
+    if (cancelBtn) cancelBtn.disabled = !hasSelection;
+    if (retryBtn) retryBtn.disabled = !hasSelection;
+    var start = (detailState.page - 1) * detailState.pageSize;
+    var pageRows = (rows || []).slice(start, start + detailState.pageSize);
+    var pageSelected = pageRows.filter(function (item) { return selectedKeys[item.key]; }).length;
+    var all = $('subCheckAll');
+    if (all) {
+      all.disabled = pageRows.length === 0;
+      all.checked = pageRows.length > 0 && pageSelected === pageRows.length;
+      all.indeterminate = pageSelected > 0 && pageSelected < pageRows.length;
+    }
   }
 
   function renderDetail() {
     var row = findTask(detailState.id);
-    var grid = $('detailGrid');
-    var head = $('subNameHead');
-    if (!row || !grid) return;
-    if (head) head.textContent = NAME_HEAD[row.objectName] || '名称';
-    grid.innerHTML =
-      detailField('ID', escapeHtml(row.id)) +
-      detailField('操作页面', escapeHtml(row.page)) +
-      detailField('操作对象', escapeHtml(row.objectName)) +
-      detailField('操作类型', escapeHtml(row.action)) +
-      detailField('提交数量', String(row.total)) +
-      detailField('状态', statusHtml(row.status)) +
-      detailField('进度', escapeHtml(progressText(row)), true) +
-      detailField('创建人', escapeHtml(row.creator)) +
-      detailField('创建时间', escapeHtml(row.createdAt)) +
-      detailField('更新时间', escapeHtml(row.updatedAt));
+    if (!row) return;
+    var material = row.objectName === '素材';
+    var nameWrap = $('subNameWrap');
+    var accountWrap = $('subAccountWrap');
+    var resetBtn = $('subResetBtn');
+    var batchCancelBtn = $('subBatchCancelBtn');
+    var batchRetryBtn = $('subBatchRetryBtn');
+    if (nameWrap) nameWrap.hidden = !material;
+    if (accountWrap) accountWrap.hidden = material;
+    if (resetBtn) resetBtn.hidden = false;
+    if (batchCancelBtn) batchCancelBtn.hidden = false;
+    if (batchRetryBtn) batchRetryBtn.hidden = false;
+    var table = $('subTable');
+    if (table) table.classList.toggle('is-flat', material);
+    renderSubColumns(material);
 
     var rows = detailItems(row);
     var total = rows.length;
@@ -424,14 +685,40 @@
     var empty = $('subEmptyTip');
     if (body) {
       body.innerHTML = pageRows.map(function (item) {
+        var actions = '<td class="col-action"><div class="action-links">' +
+          itemLink('取消', 'cancel-item', item.key, itemCanCancel(item)) +
+          itemLink('重试', 'retry-item', item.key, itemCanRetry(item)) +
+          '</div></td>';
+        if (material) {
+          return '<tr>' +
+            '<td class="col-check"><label class="cell-check"><input type="checkbox" data-row-check="' + escapeHtml(item.key) + '"' +
+            (selectedKeys[item.key] ? ' checked' : '') + ' aria-label="选择" /></label></td>' +
+            textCell(row.objectName) +
+            textCell(item.materialName) +
+            textCell(item.action) +
+            textCell(item.change) +
+            '<td>' + statusHtml(item.status) + '</td>' +
+            textCell(item.message) +
+            actions +
+            '</tr>';
+        }
+        var object = objectOf(row, item);
         return '<tr>' +
-          '<td class="cell-ellipsis" title="' + escapeHtml(item.name) + '">' + escapeHtml(item.name) + '</td>' +
+          '<td class="col-check"><label class="cell-check"><input type="checkbox" data-row-check="' + escapeHtml(item.key) + '"' +
+          (selectedKeys[item.key] ? ' checked' : '') + ' aria-label="选择" /></label></td>' +
+          entityCell(item.accountName, item.accountId) +
+          textCell(row.objectName) +
+          entityCell(object.name, object.id) +
+          textCell(item.action) +
+          textCell(item.change) +
           '<td>' + statusHtml(item.status) + '</td>' +
-          '<td>' + escapeHtml(item.message) + '</td>' +
+          textCell(item.message) +
+          actions +
           '</tr>';
       }).join('');
     }
     if (empty) empty.hidden = total !== 0;
+    syncSubBatch(rows);
     UI.renderPagination({
       containerId: 'subPagination',
       total: total,
@@ -452,17 +739,50 @@
         onPageSizeChange: function (s) { detailState.pageSize = s; detailState.page = 1; renderDetail(); }
       });
     }
-    if (window.ColResize) window.ColResize.initAll($('detailDrawer'));
+    if (window.ColResize) window.ColResize.refresh($('subTable'));
+  }
+
+  function activeKeyword() {
+    var row = findTask(detailState.id);
+    var input = row && row.objectName === '素材' ? $('subNameKeyword') : $('subAccountKeyword');
+    return input ? input.value : '';
+  }
+
+  function applyDetailQuery() {
+    detailState.appliedStatus = detailState.draftStatus || '';
+    detailState.appliedKeyword = activeKeyword();
+    detailState.page = 1;
+    selectedKeys = {};
+    renderDetail();
+  }
+
+  function resetDetailFilters() {
+    detailState.draftStatus = '';
+    detailState.appliedStatus = '';
+    detailState.appliedKeyword = '';
+    detailState.page = 1;
+    selectedKeys = {};
+    if (subStatusApi) subStatusApi.syncLabel('');
+    if (subNameApi) subNameApi.clear();
+    if (subAccountApi) subAccountApi.clear();
+    renderDetail();
   }
 
   function openDetail(row) {
     detailState.id = row.id;
     detailState.draftStatus = '';
     detailState.appliedStatus = '';
+    detailState.appliedKeyword = '';
     detailState.page = 1;
+    selectedKeys = {};
     if (subStatusApi) subStatusApi.syncLabel('');
-    renderDetail();
+    if (subNameApi) subNameApi.clear();
+    if (subAccountApi) subAccountApi.clear();
     UI.openDrawer('detailDrawer');
+    renderDetail();
+    requestAnimationFrame(function () {
+      if (window.ColResize) window.ColResize.refresh($('subTable'));
+    });
   }
 
   $('queryBtn').addEventListener('click', function () {
@@ -481,59 +801,166 @@
       openDetail(row);
       return;
     }
-    pendingId = row.id;
     if (act === 'cancel') {
       if (!canCancel(row)) return;
+      pendingConfirm = { kind: 'cancel', id: row.id };
+      $('cancelBody').textContent = '确认立即中断当前任务吗？';
       UI.openModal('cancelModal');
       return;
     }
     if (!canRetry(row)) return;
+    pendingConfirm = { kind: 'retry', id: row.id };
+    $('retryBody').textContent = '确认从上一次失败的步骤开始重试吗？';
     UI.openModal('retryModal');
   });
 
   document.querySelectorAll('[data-close]').forEach(function (btn) {
     btn.addEventListener('click', function () {
       UI.closeModal(btn.getAttribute('data-close'));
+      pendingConfirm = null;
     });
   });
 
   $('detailDrawerClose').addEventListener('click', function () {
     UI.closeDrawer('detailDrawer');
     detailState.id = '';
+    selectedKeys = {};
   });
 
-  $('subQueryBtn').addEventListener('click', function () {
-    detailState.appliedStatus = detailState.draftStatus || '';
-    detailState.page = 1;
-    renderDetail();
+  $('subQueryBtn').addEventListener('click', applyDetailQuery);
+  $('subResetBtn').addEventListener('click', resetDetailFilters);
+
+  function refreshAfterItemChange(row) {
+    renderTable();
+    if (detailState.id === row.id) renderDetail();
+  }
+
+  function openItemConfirm(kind, key) {
+    var row = findTask(detailState.id);
+    if (!row) return;
+    var item = ensureItems(row).filter(function (entry) { return entry.key === key; })[0];
+    if (!item) return;
+    if (kind === 'cancel') {
+      if (!itemCanCancel(item)) return;
+      pendingConfirm = { kind: 'cancel-item', id: row.id, key: key };
+      $('cancelBody').textContent = '确认立即中断该项吗？';
+      UI.openModal('cancelModal');
+      return;
+    }
+    if (!itemCanRetry(item)) return;
+    pendingConfirm = { kind: 'retry-item', id: row.id, key: key };
+    $('retryBody').textContent = '确认从上一次失败的步骤开始重试吗？';
+    UI.openModal('retryModal');
+  }
+
+  function openBatchConfirm(kind) {
+    var row = findTask(detailState.id);
+    if (!row) return;
+    var selected = detailItems(row).filter(function (item) { return selectedKeys[item.key]; });
+    if (kind === 'cancel') {
+      var cancelKeys = selected.filter(itemCanCancel).map(function (item) { return item.key; });
+      if (!cancelKeys.length) {
+        UI.showToast('已选项中没有可取消的记录');
+        return;
+      }
+      pendingConfirm = { kind: 'cancel-items', id: row.id, keys: cancelKeys };
+      $('cancelBody').textContent = '确认立即中断已选项吗？';
+      UI.openModal('cancelModal');
+      return;
+    }
+    var retryKeys = selected.filter(itemCanRetry).map(function (item) { return item.key; });
+    if (!retryKeys.length) {
+      UI.showToast('已选项中没有可重试的记录');
+      return;
+    }
+    pendingConfirm = { kind: 'retry-items', id: row.id, keys: retryKeys };
+    $('retryBody').textContent = '确认从上一次失败的步骤开始重试吗？';
+    UI.openModal('retryModal');
+  }
+
+  $('subBatchCancelBtn').addEventListener('click', function () {
+    if (this.disabled) return;
+    openBatchConfirm('cancel');
+  });
+  $('subBatchRetryBtn').addEventListener('click', function () {
+    if (this.disabled) return;
+    openBatchConfirm('retry');
+  });
+
+  $('detailDrawer').addEventListener('click', function (e) {
+    var copyBtn = e.target.closest('[data-copy]');
+    if (copyBtn && UI.copyText) {
+      e.preventDefault();
+      UI.copyText(copyBtn.getAttribute('data-copy'));
+      return;
+    }
+    var btn = e.target.closest('[data-act="cancel-item"], [data-act="retry-item"]');
+    if (!btn || btn.disabled) return;
+    openItemConfirm(btn.getAttribute('data-act') === 'cancel-item' ? 'cancel' : 'retry', btn.getAttribute('data-key'));
+  });
+
+  $('subTable').addEventListener('change', function (e) {
+    var input = e.target;
+    if (!input || input.type !== 'checkbox') return;
+    var row = findTask(detailState.id);
+    if (!row) return;
+    var rows = detailItems(row);
+    if (input.id === 'subCheckAll') {
+      var start = (detailState.page - 1) * detailState.pageSize;
+      rows.slice(start, start + detailState.pageSize).forEach(function (item) {
+        if (input.checked) selectedKeys[item.key] = true;
+        else delete selectedKeys[item.key];
+      });
+      renderDetail();
+      return;
+    }
+    var key = input.getAttribute('data-row-check');
+    if (!key) return;
+    if (input.checked) selectedKeys[key] = true;
+    else delete selectedKeys[key];
+    syncSubBatch(rows);
   });
 
   $('cancelOk').addEventListener('click', function () {
-    var row = findTask(pendingId);
+    var pending = pendingConfirm;
+    pendingConfirm = null;
     UI.closeModal('cancelModal');
-    if (!row || !canCancel(row)) return;
-    row.fail = Math.max(0, row.total - row.success);
-    row.processing = 0;
-    row.status = '已取消';
-    row.updatedAt = nowText();
-    pendingId = '';
+    if (!pending) return;
+    var row = findTask(pending.id);
+    if (!row) return;
+    if (pending.kind === 'cancel-item' || pending.kind === 'cancel-items') {
+      var keys = pending.kind === 'cancel-item' ? [pending.key] : pending.keys;
+      if (!cancelItems(row, keys)) return;
+      if (pending.kind === 'cancel-items') selectedKeys = {};
+      UI.showToast(pending.kind === 'cancel-item' ? '已取消该项' : '已取消已选项');
+      refreshAfterItemChange(row);
+      return;
+    }
+    if (pending.kind !== 'cancel' || !canCancel(row)) return;
+    applyTaskCancel(row);
     UI.showToast('已取消该任务');
-    renderTable();
-    if (detailState.id === row.id) renderDetail();
+    refreshAfterItemChange(row);
   });
 
   $('retryOk').addEventListener('click', function () {
-    var row = findTask(pendingId);
+    var pending = pendingConfirm;
+    pendingConfirm = null;
     UI.closeModal('retryModal');
-    if (!row || !canRetry(row)) return;
-    row.status = '进行中';
-    row.fail = 0;
-    row.processing = Math.max(0, row.total - row.success);
-    row.updatedAt = nowText();
-    pendingId = '';
+    if (!pending) return;
+    var row = findTask(pending.id);
+    if (!row) return;
+    if (pending.kind === 'retry-item' || pending.kind === 'retry-items') {
+      var keys = pending.kind === 'retry-item' ? [pending.key] : pending.keys;
+      if (!retryItems(row, keys)) return;
+      if (pending.kind === 'retry-items') selectedKeys = {};
+      UI.showToast('已提交重试');
+      refreshAfterItemChange(row);
+      return;
+    }
+    if (pending.kind !== 'retry' || !canRetry(row)) return;
+    applyTaskRetry(row);
     UI.showToast('已提交重试');
-    renderTable();
-    if (detailState.id === row.id) renderDetail();
+    refreshAfterItemChange(row);
   });
 
   applyFilters();

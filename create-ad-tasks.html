@@ -55,48 +55,6 @@
               </div>
             </div>
 
-            <div class="filter-item" id="platformWrap">
-              <button class="select-trigger" type="button" id="platformTrigger">
-                <span class="select-trigger__text" id="platformLabel">平台：<span class="muted">请选择</span></span>
-                <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
-              </button>
-              <button class="select-clear" type="button" id="platformClear" aria-label="清除">
-                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
-              </button>
-              <div class="multi-panel multi-panel--simple" id="platformPanel">
-                <div class="multi-panel__list" id="platformList"></div>
-              </div>
-            </div>
-
-            <div class="filter-item" id="productWrap">
-              <button class="select-trigger" type="button" id="productTrigger">
-                <span class="select-trigger__text" id="productLabel">产品：<span class="muted">请选择</span></span>
-                <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
-              </button>
-              <button class="select-clear" type="button" id="productClear" aria-label="清除">
-                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
-              </button>
-              <div class="multi-panel" id="productPanel">
-                <div class="multi-panel__left">
-                  <div class="multi-panel__search">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
-                    <input type="text" id="productSearch" placeholder="搜索" autocomplete="off" />
-                  </div>
-                  <div class="multi-panel__toolbar">
-                    <button class="multi-panel__link" type="button" id="productSelectAll">全选</button>
-                  </div>
-                  <div class="multi-panel__list" id="productList"></div>
-                </div>
-                <div class="multi-panel__right">
-                  <div class="multi-panel__toolbar multi-panel__toolbar--right">
-                    <span id="productCount">已选择 0 项</span>
-                    <button class="multi-panel__link" type="button" id="productPanelClear">清空</button>
-                  </div>
-                  <div class="multi-panel__list" id="productSelected"></div>
-                </div>
-              </div>
-            </div>
-
             <div class="filter-item" id="accountKeywordWrap">
               <label class="select-trigger select-trigger--input" for="accountKeyword">
                 <span class="select-trigger__prefix">广告账户：</span>
@@ -152,11 +110,10 @@
                   <colgroup>
                     <col data-col-width="100" />
                     <col data-col-width="100" />
-                    <col data-col-width="120" />
-                    <col data-col-width="160" />
                     <col data-col-width="200" />
+                    <col data-col-width="160" />
                     <col data-col-width="100" />
-                    <col data-col-width="280" />
+                    <col data-col-width="320" />
                     <col data-col-width="100" />
                     <col data-col-width="180" />
                     <col data-col-width="180" />
@@ -164,11 +121,10 @@
                   </colgroup>
                   <thead>
                     <tr>
-                      <th>任务 ID</th>
+                      <th>ID</th>
                       <th>渠道</th>
-                      <th>平台</th>
-                      <th>产品</th>
                       <th>广告账户</th>
+                      <th>关联产品</th>
                       <th>状态</th>
                       <th>进度</th>
                       <th>创建人</th>

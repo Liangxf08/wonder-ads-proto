@@ -22,7 +22,7 @@
           <div class="filter-bar" id="filterBar">
             <div class="filter-item filter-item--date" id="dateRangeWrap">
               <button class="date-range-trigger" type="button" id="dateRangeTrigger">
-                <span class="date-range-trigger__text" id="dateRangeLabel">日期：-</span>
+                <span class="date-range-trigger__text" id="dateRangeLabel">创建时间：-</span>
               </button>
               <div class="date-panel" id="datePanel">
                 <div class="date-panel__shortcuts" id="dateShortcuts">
@@ -169,9 +169,25 @@
       </div>
       <div class="drawer__body">
         <div class="detail-top">
-          <div class="detail-grid" id="detailGrid"></div>
-          <div class="detail-divider" role="separator"></div>
           <div class="detail-subfilter">
+            <div class="filter-item" id="subNameWrap">
+              <label class="select-trigger select-trigger--input" for="subNameKeyword">
+                <span class="select-trigger__prefix">素材名称：</span>
+                <input class="select-trigger__field" type="text" id="subNameKeyword" placeholder="请输入" autocomplete="off" />
+              </label>
+              <button class="select-clear" type="button" id="subNameClear" aria-label="清除">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+              </button>
+            </div>
+            <div class="filter-item" id="subAccountWrap" hidden>
+              <label class="select-trigger select-trigger--input" for="subAccountKeyword">
+                <span class="select-trigger__prefix">广告账户：</span>
+                <input class="select-trigger__field" type="text" id="subAccountKeyword" placeholder="名称/ID，可多行输入" autocomplete="off" />
+              </label>
+              <button class="select-clear" type="button" id="subAccountClear" aria-label="清除">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+              </button>
+            </div>
             <div class="filter-item" id="subStatusWrap">
               <button class="select-trigger" type="button" id="subStatusTrigger">
                 <span class="select-trigger__text" id="subStatusLabel">状态：<span class="muted">请选择</span></span>
@@ -188,24 +204,17 @@
                 <button class="single-option" type="button" data-value="已失败">已失败</button>
               </div>
             </div>
+            <button class="btn btn--default" type="button" id="subResetBtn" hidden>重置</button>
             <button class="btn btn--primary" type="button" id="subQueryBtn">查询</button>
+            <button class="btn btn--default" type="button" id="subBatchCancelBtn" hidden disabled>批量取消</button>
+            <button class="btn btn--default" type="button" id="subBatchRetryBtn" hidden disabled>批量重试</button>
           </div>
         </div>
         <div class="table-shell">
           <div class="table-wrap">
             <table class="data-table" id="subTable">
-              <colgroup>
-                <col data-col-width="280" />
-                <col data-col-width="120" />
-                <col data-col-width="240" />
-              </colgroup>
-              <thead>
-                <tr>
-                  <th id="subNameHead">名称</th>
-                  <th>状态</th>
-                  <th>说明</th>
-                </tr>
-              </thead>
+              <colgroup id="subColgroup"></colgroup>
+              <thead id="subHead"></thead>
               <tbody id="subTableBody"></tbody>
             </table>
             <div class="empty-tip" id="subEmptyTip" hidden>暂无数据</div>
@@ -227,7 +236,7 @@
         </span>
         <div class="confirm-modal__content">
           <h2 class="confirm-modal__title" id="cancelTitle">取消确认</h2>
-          <p class="confirm-modal__body">确认立即中断当前任务吗？</p>
+          <p class="confirm-modal__body" id="cancelBody">确认立即中断当前任务吗？</p>
         </div>
       </div>
       <div class="confirm-modal__footer">
@@ -248,7 +257,7 @@
         </span>
         <div class="confirm-modal__content">
           <h2 class="confirm-modal__title" id="retryTitle">重试确认</h2>
-          <p class="confirm-modal__body">确认从上一次失败的步骤开始重试吗？</p>
+          <p class="confirm-modal__body" id="retryBody">确认从上一次失败的步骤开始重试吗？</p>
         </div>
       </div>
       <div class="confirm-modal__footer">
