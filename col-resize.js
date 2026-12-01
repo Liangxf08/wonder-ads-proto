@@ -10,10 +10,33 @@
     return !!(th && th.classList && th.classList.contains('col-check'));
   }
 
-  function colMinWidth(th, minWidth) {
-    if (!isCheckCol(th)) return minWidth;
-    /* 复选框首列统一 48（对齐用户反馈） */
-    return CHECK_COL_WIDTH;
+  function isCheckColumn(col, th) {
+    return isCheckCol(th) || !!(col && col.classList && col.classList.contains('col-check'));
+  }
+
+  function fallbackMin(table, minWidth) {
+    if (minWidth) return minWidth;
+    var opts = (table && table._colResizeOpts) || {};
+    return opts.minWidth || DEFAULT_MIN;
+  }
+
+  /* 拖拽会改写 data-col-width，默认宽度另记在 data-col-min。空值表示该列没有默认宽度。 */
+  function captureColFloor(col, th) {
+    if (!col || isCheckColumn(col, th) || col.hasAttribute('data-col-min')) return;
+    var authored = parseFloat(col.getAttribute('data-col-width'));
+    if (!(isFinite(authored) && authored > 0)) authored = parseFloat(col.style.width);
+    if (isFinite(authored) && authored > 0) {
+      col.setAttribute('data-col-min', String(Math.round(authored)));
+    } else {
+      col.setAttribute('data-col-min', '');
+    }
+  }
+
+  function floorFor(col, th, fallback) {
+    if (isCheckColumn(col, th)) return CHECK_COL_WIDTH;
+    var recorded = col ? parseFloat(col.getAttribute('data-col-min')) : NaN;
+    if (isFinite(recorded) && recorded > 0) return recorded;
+    return fallback || DEFAULT_MIN;
   }
 
   function syncColgroup(table, thCount) {
@@ -55,14 +78,19 @@
    * - 合计 >= 容器：保持 px，表格 minWidth = 合计
    */
   function syncTableWidth(table, minWidth) {
-    minWidth = minWidth || DEFAULT_MIN;
+    var fallback = fallbackMin(table, minWidth);
     var colgroup = table.querySelector('colgroup');
     if (!colgroup || !colgroup.children.length) return;
 
     var cols = Array.prototype.slice.call(colgroup.children);
     var ths = table.querySelectorAll('thead th');
-    var prefs = cols.map(function (col) {
-      var w = getPreferredWidth(col, minWidth);
+    var floors = cols.map(function (col, i) {
+      captureColFloor(col, ths[i]);
+      return floorFor(col, ths[i], fallback);
+    });
+    var prefs = cols.map(function (col, i) {
+      var w = getPreferredWidth(col, floors[i]);
+      if (w < floors[i]) w = floors[i];
       setPreferredWidth(col, w);
       return w;
     });
@@ -102,9 +130,9 @@
         if (fixed[idx]) {
           w = CHECK_COL_WIDTH;
         } else if (idx === flexLast) {
-          w = Math.max(minWidth, available - allocated);
+          w = Math.max(floors[idx], available - allocated);
         } else {
-          w = Math.max(minWidth, Math.floor((prefs[idx] / flexSum) * flexAvailable));
+          w = Math.max(floors[idx], Math.floor((prefs[idx] / flexSum) * flexAvailable));
         }
         allocated += w;
         col.style.width = w + 'px';
@@ -139,13 +167,16 @@
     }
   }
 
-  function startResize(table, index, startX, handle, minWidth) {
+  function startResize(table, index, startX, handle) {
     var colgroup = table.querySelector('colgroup');
     var col = colgroup && colgroup.children[index];
     if (!col) return;
 
-    var prefs = Array.prototype.map.call(colgroup.children, function (c) {
-      return getPreferredWidth(c, minWidth);
+    var ths = table.querySelectorAll('thead th');
+    var fallback = fallbackMin(table);
+    var floor = floorFor(col, ths[index], fallback);
+    var prefs = Array.prototype.map.call(colgroup.children, function (c, i) {
+      return getPreferredWidth(c, floorFor(c, ths[i], fallback));
     });
     var sum = prefs.reduce(function (a, b) { return a + b; }, 0);
     var available = getAvailableWidth(table);
@@ -156,9 +187,9 @@
     document.body.classList.add('is-col-resizing');
 
     function onMove(e) {
-      var next = Math.max(minWidth, Math.round(startPref + (e.clientX - startX) / scale));
+      var next = Math.max(floor, Math.round(startPref + (e.clientX - startX) / scale));
       setPreferredWidth(col, next);
-      syncTableWidth(table, minWidth);
+      syncTableWidth(table, fallback);
     }
     function onUp() {
       handle.classList.remove('is-active');
@@ -167,7 +198,7 @@
       document.removeEventListener('mouseup', onUp);
       var opts = table._colResizeOpts || {};
       if (opts.onResize) {
-        opts.onResize(index, getPreferredWidth(col, minWidth), table);
+        opts.onResize(index, getPreferredWidth(col, floor), table);
       }
     }
     document.addEventListener('mousemove', onMove);
@@ -213,11 +244,13 @@
         col.classList.add('col-check');
         return;
       }
+      captureColFloor(col, th);
+      var floor = floorFor(col, th, minWidth);
       if (widths && widths[i] != null) {
-        setPreferredWidth(col, Math.max(colMinWidth(th, minWidth), Math.round(widths[i])));
+        setPreferredWidth(col, Math.max(floor, Math.round(widths[i])));
       } else if (!col.getAttribute('data-col-width')) {
         var measured = Math.round(th.getBoundingClientRect().width);
-        setPreferredWidth(col, Math.max(minWidth, measured || minWidth));
+        setPreferredWidth(col, Math.max(floor, measured || floor));
       }
     });
 
@@ -237,7 +270,7 @@
       handle.addEventListener('mousedown', function (e) {
         e.preventDefault();
         e.stopPropagation();
-        startResize(table, i, e.clientX, handle, colMinWidth(th, minWidth));
+        startResize(table, i, e.clientX, handle);
       });
     });
   }

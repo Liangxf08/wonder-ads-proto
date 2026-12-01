@@ -297,27 +297,17 @@
 }
 
 .create-ad-preview__table {
-  width: 100% !important;
-  min-width: 100% !important;
+  width: 100%;
+  min-width: 100%;
   table-layout: fixed;
 }
 
 .create-ad-preview__table col.col-check {
-  width: 48px !important;
-  min-width: 48px !important;
-  max-width: 48px !important;
+  width: 48px;
 }
 
 .create-ad-preview__table col.col-switch {
-  width: 80px !important;
-  min-width: 80px !important;
-  max-width: 80px !important;
-}
-
-.create-ad-preview__table col:not(.col-check):not(.col-switch) {
-  width: auto !important;
-  min-width: 0 !important;
-  max-width: none !important;
+  width: 80px;
 }
 
 .create-ad-preview__table.data-table th,

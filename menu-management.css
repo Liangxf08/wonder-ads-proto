@@ -217,7 +217,7 @@
 .table-wrap {
   flex: 1;
   min-height: 0;
-  overflow-x: hidden;
+  overflow-x: auto;
   overflow-y: auto;
   margin: 0;
   padding: 0;
@@ -282,6 +282,10 @@
   white-space: nowrap;
 }
 
+.tree-table th.is-resizable {
+  position: relative;
+}
+
 .tree-table td {
   height: 48px;
   padding: 0 12px;
@@ -308,22 +312,22 @@
   background: var(--color-bg-table-hover);
 }
 
-.col-name { width: 17.647%; }   /* 240 */
+.col-name { width: 224px; }
 
-.col-type { width: 8.824%; }    /* 120 */
+.col-type { width: 112px; }
 
-.col-parent { width: 11.765%; } /* 160 */
+.col-parent { width: 140px; }
 
-.col-path { width: 14.706%; }   /* 200 */
+.col-path { width: 200px; }
 
-.col-perm { width: 14.706%; }   /* 200 */
+.col-perm { width: 200px; }
 
-.col-icon { width: 8.824%; }    /* 120 */
+.col-icon { width: 112px; }
 
-.col-status { width: 8.824%; }  /* 120 */
+.col-status { width: 112px; }
 
 .col-action {
-  width: 14.706%;               /* 200 */
+  width: 180px;
   padding-left: 12px;
   padding-right: 24px;
   position: sticky;

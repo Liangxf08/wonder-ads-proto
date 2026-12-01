@@ -73,7 +73,7 @@
 }
 
 .review-table-shell {
-  overflow: hidden;
+  overflow: auto;
 }
 
 .review-table {

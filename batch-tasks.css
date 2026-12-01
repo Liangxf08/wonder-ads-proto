@@ -1,0 +1,130 @@
+/* 工具 / 任务中心 / 批量任务 */
+
+.filter-bar > .filter-item {
+  width: 200px;
+  flex: 0 0 200px;
+  max-width: 200px;
+}
+
+.filter-bar > .filter-item--date {
+  width: 280px;
+  flex: 0 0 280px;
+  max-width: 280px;
+}
+
+.filter-bar > .filter-item:has(.is-open) {
+  z-index: 5;
+}
+
+.single-panel .single-option[hidden] {
+  display: none;
+}
+
+.cell-ellipsis {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cell-progress {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.data-table th.col-action,
+.data-table td.col-action {
+  position: sticky;
+  right: 0;
+  white-space: nowrap;
+}
+
+.data-table th.col-action {
+  top: 0;
+  z-index: 4;
+}
+
+#detailDrawer .drawer {
+  width: var(--modal-width-xlarge, 1200px);
+}
+
+#detailDrawer .drawer__body {
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+#detailDrawer .detail-top {
+  flex-shrink: 0;
+}
+
+#detailDrawer .table-shell {
+  flex: 1;
+  min-height: 0;
+  margin: 0;
+}
+
+#detailDrawer .table-wrap {
+  flex: 1;
+  min-height: 160px;
+}
+
+#detailDrawer .pagination {
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.detail-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px 40px;
+  margin-bottom: 16px;
+}
+
+.detail-divider {
+  height: 1px;
+  margin: 0 0 16px;
+  background: var(--color-border-2, #E5E6EB);
+}
+
+.detail-kv {
+  display: flex;
+  gap: 8px;
+  font-size: 14px;
+  line-height: 22px;
+  min-width: 0;
+}
+
+.detail-kv--wide {
+  grid-column: 1 / -1;
+}
+
+.detail-kv__label {
+  flex: 0 0 88px;
+  color: var(--color-text-3, #86909C);
+  white-space: nowrap;
+}
+
+.detail-kv__value {
+  flex: 1;
+  min-width: 0;
+  color: var(--color-text-1, #1D2129);
+  word-break: break-all;
+}
+
+.detail-subfilter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.detail-subfilter .filter-item {
+  position: relative;
+  width: 200px;
+  flex: 0 0 200px;
+}
+
+.detail-subfilter > .filter-item:has(.is-open) {
+  z-index: 5;
+}

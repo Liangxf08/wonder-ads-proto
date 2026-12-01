@@ -148,14 +148,10 @@ a.col-link__text {
   table-layout: fixed;
 }
 #importModal .import-table col.col-import-key {
-  width: 200px !important;
-  min-width: 200px !important;
-  max-width: 200px !important;
+  width: 200px;
 }
 #importModal .import-table col.col-import-flex {
-  width: calc((100% - 200px) / 2) !important;
-  min-width: 0 !important;
-  max-width: none !important;
+  width: 386px;
 }
 #importModal .import-table .col-error {
   width: auto;

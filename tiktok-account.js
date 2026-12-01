@@ -1906,51 +1906,10 @@
     return null;
   }
 
-  function layoutImportColumns(table) {
-    if (!table) return;
-    var cols = table.querySelectorAll('colgroup col');
-    if (cols.length < 2) return;
-    var available = table.parentElement ? table.parentElement.clientWidth : 0;
-    var used = 0;
-    var i;
-    var width;
-    for (i = 0; i < cols.length - 1; i += 1) {
-      width = parseFloat(cols[i].getAttribute('data-col-width')) || 0;
-      used += width;
-      cols[i].style.width = width + 'px';
-      cols[i].style.minWidth = width + 'px';
-      cols[i].style.maxWidth = width + 'px';
-    }
-    var rest = available > used ? Math.max(160, available - used) : 160;
-    var last = cols[cols.length - 1];
-    last.setAttribute('data-col-width', String(rest));
-    last.style.width = rest + 'px';
-    last.style.minWidth = rest + 'px';
-    last.style.maxWidth = '';
-    if (available > 0 && used + rest <= available + 1) {
-      table.style.width = '100%';
-      table.style.minWidth = '100%';
-    } else {
-      table.style.width = (used + rest) + 'px';
-      table.style.minWidth = (used + rest) + 'px';
-    }
-  }
-
   function refreshImportTable() {
     var table = $('importTable');
     if (!window.ColResize || !table) return;
-    ColResize.refresh(table, { onLayout: layoutImportColumns });
-    /* 弹窗打开后会再初始化一次列宽，并清掉上面的回调，需在那之后重新锁列 */
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        var current = $('importTable');
-        if (!current) return;
-        var opts = current._colResizeOpts || {};
-        opts.onLayout = layoutImportColumns;
-        current._colResizeOpts = opts;
-        layoutImportColumns(current);
-      });
-    });
+    ColResize.refresh(table);
   }
 
   function openImportModal() {

@@ -26,11 +26,22 @@
     'creativeAlloc', 'creativePerGroup', 'creativeGroups', 'activeCreativeGroupId', 'creativeGroupSeq', 'creativeAssignMode', 'splitDimension',
     'currentStep'
   ];
-  var createAdTaskSeq = Date.now();
-
   function nextCreateAdTaskId() {
-    createAdTaskSeq += 1;
-    return String(createAdTaskSeq);
+    var maxId = 100012;
+    try {
+      var list = JSON.parse(localStorage.getItem('wonder_ads_create_ad_tasks_v1') || '[]');
+      if (Array.isArray(list)) {
+        list.forEach(function (item) {
+          var id = String(item && item.id || '');
+          if (!/^\d{6}$/.test(id)) return;
+          var n = parseInt(id, 10);
+          if (n > maxId) maxId = n;
+        });
+      }
+    } catch (err) { /* 读不到已有任务时从示例号之后递增 */ }
+    var next = maxId + 1;
+    if (next > 999999) next = 100001;
+    return String(next);
   }
 
   var STEPS = [
@@ -6917,6 +6928,82 @@
   }
 
   var submittedFormFingerprint = '';
+  var CREATE_AD_TASK_STORE_KEY = 'wonder_ads_create_ad_tasks_v1';
+
+  function formatCreateAdNow() {
+    var d = new Date();
+    function p(n) { return n < 10 ? '0' + n : String(n); }
+    return d.getFullYear() + '-' + p(d.getMonth() + 1) + '-' + p(d.getDate()) + ' ' +
+      p(d.getHours()) + ':' + p(d.getMinutes()) + ':' + p(d.getSeconds());
+  }
+
+  function createAdBudgetText() {
+    if (state.budgetOptimize) {
+      var amount = state.budget === '' || state.budget == null ? '-' : Number(state.budget).toFixed(2);
+      return '预算优化开 · ' + (state.budgetType || '日预算') + ' ' + amount;
+    }
+    var bidAmount = state.bidBudget === '' || state.bidBudget == null ? '-' : Number(state.bidBudget).toFixed(2);
+    return '预算优化关 · ' + (state.bidBudgetType || '日预算') + ' ' + bidAmount;
+  }
+
+  function createAdBidText() {
+    if (state.bidStrategy === '目标ROAS') return '目标ROAS ' + (String(state.targetRoas || '').trim() || '-');
+    return state.bidStrategy || '-';
+  }
+
+  function persistCreateAdTask() {
+    var rows = buildPreviewRows();
+    var accounts = [];
+    var seen = {};
+    rows.forEach(function (row) {
+      if (seen[row.accountId]) return;
+      seen[row.accountId] = true;
+      accounts.push({ id: row.accountId, name: row.accountName });
+    });
+    var items = rows.map(function (row, index) {
+      return {
+        key: row.accountId + '-' + index,
+        accountId: row.accountId,
+        accountName: row.accountName,
+        campaignName: row.campaignName,
+        adGroupName: row.adGroupName,
+        adName: row.adName,
+        campaignId: '',
+        adGroupId: '',
+        adId: '',
+        status: index === 0 ? '进行中' : '待开始',
+        message: ''
+      };
+    });
+    var task = {
+      id: String(state.taskId),
+      source: 'submit',
+      productId: state.productId || '',
+      productName: state.productName || '',
+      channel: 'TikTok',
+      platform: 'TikTok Minis',
+      setup: state.setup || '',
+      objective: state.objective || '',
+      promoType: state.promoType || '',
+      splitDimension: state.splitDimension || '推广系列',
+      creativeAlloc: state.creativeAlloc || '账户复用',
+      budgetText: createAdBudgetText(),
+      bidText: createAdBidText(),
+      accounts: accounts,
+      creator: '用户A',
+      createdAt: formatCreateAdNow(),
+      finishedAt: '',
+      status: items.length ? '进行中' : '待开始',
+      items: items
+    };
+    try {
+      var list = JSON.parse(localStorage.getItem(CREATE_AD_TASK_STORE_KEY) || '[]');
+      if (!Array.isArray(list)) list = [];
+      list = list.filter(function (item) { return String(item.id) !== task.id; });
+      list.unshift(task);
+      localStorage.setItem(CREATE_AD_TASK_STORE_KEY, JSON.stringify(list));
+    } catch (err) { /* 任务中心读不到时仍保留提交提示 */ }
+  }
 
   function submitCreateAdTask(btn) {
     if (submittedFormFingerprint && submittedFormFingerprint === createAdFormFingerprint()) {
@@ -6927,6 +7014,7 @@
     if (submittedFormFingerprint) state.taskId = nextCreateAdTaskId();
     runCreateAdBusy(btn, function () {
       submittedFormFingerprint = createAdFormFingerprint();
+      persistCreateAdTask();
       UI.showToast('任务已提交，请前往任务中心查看', 'success');
     });
   }

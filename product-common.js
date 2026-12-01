@@ -934,7 +934,8 @@
     var rangeEnd = null;
     var pickingStart = null;
     var activeShortcut = cfg.defaultShortcut || 'last7';
-    var viewMonth = null;
+    var leftView = null;
+    var rightView = null;
 
     function startOfDay(d) {
       var x = new Date(d);
@@ -1025,7 +1026,7 @@
       });
     }
 
-    function renderOneCalendar(el, year, month, navLeft, navRight) {
+    function renderOneCalendar(el, year, month, side) {
       if (!el) return;
       var weekLabels = ['一', '二', '三', '四', '五', '六', '日'];
       var first = new Date(year, month, 1);
@@ -1045,9 +1046,9 @@
         var d = addDays(gridStart, i);
         var out = d.getMonth() !== month;
         var key = dayKey(d);
-        var isStart = selStart && sameDay(d, selStart);
-        var isEnd = selEnd && sameDay(d, selEnd);
-        var inRange = selStart && selEnd && d >= selStart && d <= selEnd && !sameDay(selStart, selEnd);
+        var isStart = !out && selStart && sameDay(d, selStart);
+        var isEnd = !out && selEnd && sameDay(d, selEnd);
+        var inRange = !out && selStart && selEnd && d >= selStart && d <= selEnd && !sameDay(selStart, selEnd);
         var cls = [
           'date-cal__day',
           out ? 'is-out' : '',
@@ -1059,18 +1060,17 @@
         daysHtml += '<button class="' + cls + '" type="button" data-day="' + key + '"><span class="date-cal__day-num">' + d.getDate() + '</span></button>';
       }
 
-      var leftNav = navLeft
-        ? '<div class="date-cal__nav">' +
-            '<button class="date-cal__btn" type="button" data-nav="prev-year" aria-label="上一年"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2L2 6l4 4M10 2L6 6l4 4"/></svg></button>' +
-            '<button class="date-cal__btn" type="button" data-nav="prev-month" aria-label="上一月"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2L4 6l4 4"/></svg></button>' +
-          '</div>'
-        : '<div class="date-cal__nav" style="width:52px"></div>';
-      var rightNav = navRight
-        ? '<div class="date-cal__nav">' +
-            '<button class="date-cal__btn" type="button" data-nav="next-month" aria-label="下一月"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2l4 4-4 4"/></svg></button>' +
-            '<button class="date-cal__btn" type="button" data-nav="next-year" aria-label="下一年"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l4 4-4 4M6 2l4 4-4 4"/></svg></button>' +
-          '</div>'
-        : '<div class="date-cal__nav" style="width:52px"></div>';
+      var calAttr = ' data-cal="' + side + '"';
+      var leftNav =
+        '<div class="date-cal__nav">' +
+          '<button class="date-cal__btn" type="button"' + calAttr + ' data-nav="prev-year" aria-label="上一年"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 2L2 6l4 4M10 2L6 6l4 4"/></svg></button>' +
+          '<button class="date-cal__btn" type="button"' + calAttr + ' data-nav="prev-month" aria-label="上一月"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M8 2L4 6l4 4"/></svg></button>' +
+        '</div>';
+      var rightNav =
+        '<div class="date-cal__nav">' +
+          '<button class="date-cal__btn" type="button"' + calAttr + ' data-nav="next-month" aria-label="下一月"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M4 2l4 4-4 4"/></svg></button>' +
+          '<button class="date-cal__btn" type="button"' + calAttr + ' data-nav="next-year" aria-label="下一年"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l4 4-4 4M6 2l4 4-4 4"/></svg></button>' +
+        '</div>';
 
       el.innerHTML =
         '<div class="date-cal__header">' + leftNav +
@@ -1080,12 +1080,23 @@
         '<div class="date-cal__grid">' + daysHtml + '</div>';
     }
 
+    function monthDate(d) {
+      var base = d || new Date();
+      return new Date(base.getFullYear(), base.getMonth(), 1);
+    }
+
+    function ensureViews() {
+      if (!leftView) leftView = monthDate(rangeStart || rangeEnd || new Date());
+      if (!rightView) {
+        var endBase = rangeEnd || leftView;
+        rightView = monthDate(endBase);
+      }
+    }
+
     function renderCalendars() {
-      if (!viewMonth) viewMonth = new Date();
-      var left = new Date(viewMonth.getFullYear(), viewMonth.getMonth(), 1);
-      var right = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1);
-      renderOneCalendar(calLeft, left.getFullYear(), left.getMonth(), true, false);
-      renderOneCalendar(calRight, right.getFullYear(), right.getMonth(), false, true);
+      ensureViews();
+      renderOneCalendar(calLeft, leftView.getFullYear(), leftView.getMonth(), 'left');
+      renderOneCalendar(calRight, rightView.getFullYear(), rightView.getMonth(), 'right');
     }
 
     function notifyChange() {
@@ -1102,7 +1113,8 @@
       }
       pickingStart = null;
       activeShortcut = shortcut == null ? matchShortcut(rangeStart, rangeEnd) : shortcut;
-      viewMonth = new Date(rangeEnd.getFullYear(), rangeEnd.getMonth() - 1, 1);
+      leftView = monthDate(rangeStart);
+      rightView = monthDate(rangeEnd);
       syncDateLabel();
       syncShortcutActive();
       renderCalendars();
@@ -1144,11 +1156,18 @@
     panel.addEventListener('click', function (e) {
       var nav = e.target.closest('[data-nav]');
       if (nav) {
+        ensureViews();
         var type = nav.getAttribute('data-nav');
-        if (type === 'prev-month') viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() - 1, 1);
-        if (type === 'next-month') viewMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 1);
-        if (type === 'prev-year') viewMonth = new Date(viewMonth.getFullYear() - 1, viewMonth.getMonth(), 1);
-        if (type === 'next-year') viewMonth = new Date(viewMonth.getFullYear() + 1, viewMonth.getMonth(), 1);
+        var side = nav.getAttribute('data-cal') === 'right' ? 'right' : 'left';
+        var view = side === 'right' ? rightView : leftView;
+        var y = view.getFullYear();
+        var m = view.getMonth();
+        if (type === 'prev-month') view = new Date(y, m - 1, 1);
+        if (type === 'next-month') view = new Date(y, m + 1, 1);
+        if (type === 'prev-year') view = new Date(y - 1, m, 1);
+        if (type === 'next-year') view = new Date(y + 1, m, 1);
+        if (side === 'right') rightView = view;
+        else leftView = view;
         renderCalendars();
         return;
       }

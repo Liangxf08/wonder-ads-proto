@@ -266,7 +266,7 @@
         '</div>' +
         '<nav class="header-nav" aria-label="顶部导航">' + nav + '</nav>' +
         '<div class="header-right">' +
-          '<a class="header-icon" href="#" data-header-link="task" data-tip="任务中心" aria-label="任务中心">' + TASK_ICON + '</a>' +
+          '<a class="header-icon" href="create-ad-tasks.html" data-header-link="task" data-tip="任务中心" aria-label="任务中心">' + TASK_ICON + '</a>' +
           '<a class="header-icon" href="#" data-header-link="help" data-tip="帮助中心" aria-label="帮助中心">' + HELP_ICON + '</a>' +
           '<span class="header-divider" aria-hidden="true"></span>' +
           '<div class="user-menu">' +

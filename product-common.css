@@ -2976,9 +2976,18 @@ body.drawer-open { overflow: hidden; }
   z-index: -1;
 }
 
-.date-cal__day.is-range-start.is-in-range::before { left: 50%; right: 0; }
-.date-cal__day.is-range-end.is-in-range::before { left: 0; right: 50%; }
+.date-cal__day.is-range-start.is-in-range::before {
+  left: 0;
+  right: 0;
+  border-radius: 16px 0 0 16px;
+}
+.date-cal__day.is-range-end.is-in-range::before {
+  left: 0;
+  right: 0;
+  border-radius: 0 16px 16px 0;
+}
 .date-cal__day.is-range-start.is-range-end.is-in-range::before { display: none; }
+.date-cal__day.is-out.is-in-range::before { display: none; }
 
 .date-cal__day-num {
   width: 24px;

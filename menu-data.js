@@ -44,6 +44,9 @@
     /* 向下箭头是下载，留给下载任务。素材采集用扫描框，避免和下载抢同一枚。 */
     download: icon('<path d="M12 3v12"/><path d="M7 11l5 5 5-5"/><path d="M5 21h14"/>'),
     collect: icon('<path d="M4 8V5a1 1 0 0 1 1-1h3"/><path d="M16 4h3a1 1 0 0 1 1 1v3"/><path d="M20 16v3a1 1 0 0 1-1 1h-3"/><path d="M8 20H5a1 1 0 0 1-1-1v-3"/><circle cx="12" cy="12" r="3"/>'),
+    task: icon('<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>'),
+    'create-ad': icon('<path d="M4 10v3a1 1 0 0 0 1 1h1.5L11 17V7L6.5 10H5a1 1 0 0 0-1 1z"/><path d="M15 9a4 4 0 0 1 0 6"/><path d="M17.5 7a7 7 0 0 1 0 10"/>'),
+    batch: icon('<path d="M12 3l8 4.5L12 12 4 7.5 12 3z"/><path d="M4 12l8 4.5L20 12"/><path d="M4 16.5L12 21l8-4.5"/>'),
     derive: icon('<path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 3l-7 7"/><path d="M3 3l7 7"/><path d="M12 14v7"/><path d="M8 18h8"/>'),
     host: icon('<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>'),
     minis: icon('<rect x="3" y="4" width="8" height="14" rx="1.5"/><rect x="13" y="6" width="8" height="14" rx="1.5"/>'),
@@ -66,6 +69,9 @@
     'copy-library': 'copy',
     'tiktok-copy': 'tiktok',
     'material-collect': 'collect',
+    'task-center': 'task',
+    'create-ad-tasks': 'create-ad',
+    'batch-tasks': 'batch',
     'tiktok-asset': 'tiktok',
     'tiktok-minis': 'minis',
     'tiktok-promotion': 'tiktok'
@@ -98,6 +104,9 @@
     item(42, '推广', 'nav', '', '-', 'promotion', 'Promotion'),
     item(43, 'TikTok', 'page', 42, '推广', 'tiktok-promotion', 'TiktokPromotion'),
     item(27, '工具', 'nav', '', '-', 'tool', 'Tool'),
+    item(51, '任务中心', 'dir', 27, '工具', 'task-center', 'TaskCenter'),
+    item(53, '批量任务', 'page', 51, '任务中心', 'batch-tasks', 'BatchTask'),
+    item(52, '创建广告', 'page', 51, '任务中心', 'create-ad-tasks', 'CreateAdTask'),
     item(28, '素材采集', 'page', 27, '工具', 'material-collect', 'MaterialCollect'),
     item(49, '看板', 'nav', '', '-', 'dashboard', 'Dashboard')
   ];
