@@ -102,10 +102,12 @@
               <button class="select-clear" type="button" id="creatorClear" aria-label="清除">
                 <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
               </button>
-              <div class="single-panel" id="creatorPanel">
-                <button class="single-option" type="button" data-value="用户A">用户A</button>
-                <button class="single-option" type="button" data-value="用户B">用户B</button>
-                <button class="single-option" type="button" data-value="用户C">用户C</button>
+              <div class="search-select-panel" id="creatorPanel">
+                <div class="search-select-panel__search">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3-3"/></svg>
+                  <input type="text" id="creatorSearch" placeholder="搜索" autocomplete="off" />
+                </div>
+                <div class="search-select-panel__list" id="creatorList"></div>
               </div>
             </div>
 

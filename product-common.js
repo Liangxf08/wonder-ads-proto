@@ -507,6 +507,97 @@
     return { syncLabel: syncLabel };
   }
 
+  /* 单选 + 搜索。选项由 getOptions 提供，关键词包含匹配。 */
+  function bindSearchSelect(cfg) {
+    var wrap = $(cfg.wrapId);
+    var trigger = $(cfg.triggerId);
+    var panel = $(cfg.panelId);
+    var label = $(cfg.labelId);
+    var list = $(cfg.listId);
+    var search = cfg.searchId ? $(cfg.searchId) : null;
+    if (!wrap || !trigger || !panel || !label || !list) return null;
+
+    function currentValue(value) {
+      if (arguments.length) return value || '';
+      return cfg.getValue ? (cfg.getValue() || '') : '';
+    }
+
+    function syncLabel(value) {
+      var current = currentValue.apply(null, arguments);
+      var prefix = cfg.prefix || '';
+      if (!current) {
+        label.innerHTML = prefix + '<span class="muted">请选择</span>';
+        wrap.classList.remove('has-value');
+      } else {
+        label.innerHTML = prefix + escapeHtml(current);
+        wrap.classList.add('has-value');
+      }
+    }
+
+    function render() {
+      var kw = search ? (search.value || '').trim().toLowerCase() : '';
+      var options = (cfg.getOptions ? cfg.getOptions() : []) || [];
+      var value = cfg.getValue ? (cfg.getValue() || '') : '';
+      var visible = options.filter(function (opt) {
+        return !kw || String(opt).toLowerCase().indexOf(kw) !== -1;
+      });
+      if (!visible.length) {
+        list.innerHTML = '<div class="search-select-panel__empty">无匹配项</div>';
+        return;
+      }
+      list.innerHTML = visible.map(function (opt) {
+        var active = String(opt) === String(value) ? ' is-active' : '';
+        return '<button class="single-option' + active + '" type="button" data-value="' + escapeHtml(opt) + '">' + escapeHtml(opt) + '</button>';
+      }).join('');
+    }
+
+    trigger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (trigger.disabled || trigger.classList.contains('is-disabled')) return;
+      var open = !panel.classList.contains('is-open');
+      closePanels();
+      if (!open) return;
+      panel.classList.add('is-open');
+      trigger.classList.add('is-open');
+      if (search) search.value = '';
+      render();
+      if (search) search.focus();
+      adjustDropdownPlacement(panel, trigger);
+    });
+
+    list.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var opt = e.target.closest('.single-option');
+      if (!opt) return;
+      var value = opt.getAttribute('data-value') || '';
+      if (cfg.onChange) cfg.onChange(value);
+      syncLabel(value);
+      closePanels();
+    });
+
+    if (search) {
+      search.addEventListener('input', function () { render(); });
+      search.addEventListener('click', function (e) { e.stopPropagation(); });
+      search.addEventListener('keydown', function (e) { e.stopPropagation(); });
+    }
+
+    if (cfg.clearId) {
+      var clearBtn = $(cfg.clearId);
+      if (clearBtn) {
+        clearBtn.addEventListener('click', function (e) {
+          e.stopPropagation();
+          if (cfg.onChange) cfg.onChange('');
+          syncLabel('');
+          closePanels();
+        });
+      }
+    }
+
+    wrap.addEventListener('click', function (e) { e.stopPropagation(); });
+    syncLabel(cfg.getValue ? cfg.getValue() : '');
+    return { syncLabel: syncLabel, render: render };
+  }
+
   function bindMultiSelect(cfg) {
     var wrap = $(cfg.wrapId);
     var trigger = $(cfg.triggerId);
@@ -1771,6 +1862,7 @@
     bindSidebar: bindSidebar,
     bindBatchMenu: bindBatchMenu,
     bindSingleSelect: bindSingleSelect,
+    bindSearchSelect: bindSearchSelect,
     bindMultiSelect: bindMultiSelect,
     bindDateRange: bindDateRange,
     bindDateTime: bindDateTime,

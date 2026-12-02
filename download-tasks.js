@@ -248,13 +248,16 @@
     onChange: function (v) { state.draft.type = v; }
   });
 
-  var creatorApi = UI.bindSingleSelect({
+  var creatorApi = UI.bindSearchSelect({
     wrapId: 'creatorWrap',
     triggerId: 'creatorTrigger',
     panelId: 'creatorPanel',
     labelId: 'creatorLabel',
+    listId: 'creatorList',
+    searchId: 'creatorSearch',
     clearId: 'creatorClear',
     prefix: '创建人：',
+    getOptions: function () { return ['用户A', '用户B', '用户C']; },
     getValue: function () { return state.draft.creator; },
     onChange: function (v) { state.draft.creator = v; }
   });
