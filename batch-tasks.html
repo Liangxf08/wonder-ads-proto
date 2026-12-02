@@ -77,23 +77,6 @@
               </div>
             </div>
 
-            <div class="filter-item" id="statusWrap">
-              <button class="select-trigger" type="button" id="statusTrigger">
-                <span class="select-trigger__text" id="statusLabel">状态：<span class="muted">请选择</span></span>
-                <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
-              </button>
-              <button class="select-clear" type="button" id="statusClear" aria-label="清除">
-                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
-              </button>
-              <div class="single-panel" id="statusPanel">
-                <button class="single-option" type="button" data-value="待开始">待开始</button>
-                <button class="single-option" type="button" data-value="进行中">进行中</button>
-                <button class="single-option" type="button" data-value="已完成">已完成</button>
-                <button class="single-option" type="button" data-value="已取消">已取消</button>
-                <button class="single-option" type="button" data-value="已失败">已失败</button>
-              </div>
-            </div>
-
             <div class="filter-item" id="creatorWrap">
               <button class="select-trigger" type="button" id="creatorTrigger">
                 <span class="select-trigger__text" id="creatorLabel">创建人：<span class="muted">请选择</span></span>
@@ -108,6 +91,23 @@
                   <input type="text" id="creatorSearch" placeholder="搜索" autocomplete="off" />
                 </div>
                 <div class="search-select-panel__list" id="creatorList"></div>
+              </div>
+            </div>
+
+            <div class="filter-item" id="statusWrap">
+              <button class="select-trigger" type="button" id="statusTrigger">
+                <span class="select-trigger__text" id="statusLabel">状态：<span class="muted">请选择</span></span>
+                <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+              </button>
+              <button class="select-clear" type="button" id="statusClear" aria-label="清除">
+                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+              </button>
+              <div class="single-panel" id="statusPanel">
+                <button class="single-option" type="button" data-value="待开始">待开始</button>
+                <button class="single-option" type="button" data-value="进行中">进行中</button>
+                <button class="single-option" type="button" data-value="已完成">已完成</button>
+                <button class="single-option" type="button" data-value="已取消">已取消</button>
+                <button class="single-option" type="button" data-value="已失败">已失败</button>
               </div>
             </div>
 
