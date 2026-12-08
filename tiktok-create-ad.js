@@ -3457,6 +3457,7 @@
 
     function setSelected(arr) {
       if (cfg.setSelected) cfg.setSelected(arr);
+      if (UI.checkFilterSetting) UI.checkFilterSetting(wrap, !!(arr && arr.length));
     }
 
     function findGroup(id) {

@@ -113,6 +113,34 @@
     });
   }
 
+  /* 筛选设置里写入了值，就勾上对应筛选项。取消勾选时正在清空，避免清空过程又把勾选写回去。 */
+  var clearingFilterSetting = false;
+
+  function checkFilterSetting(anchor, hasValue) {
+    if (clearingFilterSetting || !hasValue || !anchor || !anchor.closest) return;
+    var item = anchor.closest('.filter-setting-item');
+    if (!item) return;
+    var box = item.querySelector(':scope > input[type="checkbox"]');
+    if (box) box.checked = true;
+  }
+
+  function clearFilterSettingItem(item) {
+    if (!item) return;
+    clearingFilterSetting = true;
+    try {
+      Array.prototype.forEach.call(item.querySelectorAll('.select-clear'), function (btn) {
+        btn.click();
+      });
+      Array.prototype.forEach.call(item.querySelectorAll('input.select-trigger__field, textarea.select-trigger__field, .reject-count__input'), function (input) {
+        if (!String(input.value || '').trim()) return;
+        input.value = '';
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      });
+    } finally {
+      clearingFilterSetting = false;
+    }
+  }
+
   /** 下拉超出视口/滚动容器时：右侧溢出则右对齐，下方空间不足则向上展开 */
   function adjustDropdownPlacement(panel, anchor) {
     if (!panel) return;
@@ -237,14 +265,29 @@
       drawer.insertBefore(handle, drawer.firstChild);
     }
 
-    var storageKey = 'oa-drawer-width:' + ((drawer.parentElement && drawer.parentElement.id) || drawer.id || '');
+    var storageKey = 'oa-drawer-width:' + location.pathname + ':' + ((drawer.parentElement && drawer.parentElement.id) || drawer.id || '');
 
     function maxWidth() {
       return Math.max(320, window.innerWidth - 32);
     }
 
+    function defaultWidth() {
+      var prevWidth = drawer.style.width;
+      var prevMax = drawer.style.maxWidth;
+      drawer.style.width = '';
+      drawer.style.maxWidth = 'none';
+      var w = drawer.getBoundingClientRect().width;
+      drawer.style.width = prevWidth;
+      drawer.style.maxWidth = prevMax;
+      if (w > 0) return w;
+      var parsed = parseFloat(window.getComputedStyle(drawer).width);
+      return parsed > 0 ? parsed : 1200;
+    }
+
+    var baseWidth = defaultWidth();
+
     function minWidth() {
-      return Math.min(480, maxWidth());
+      return Math.min(baseWidth, maxWidth());
     }
 
     function clamp(w) {
@@ -487,6 +530,7 @@
       var value = opt.getAttribute('data-value') || '';
       if (cfg.onChange) cfg.onChange(value);
       syncLabel(value);
+      checkFilterSetting(wrap, !!value);
       closePanels();
     });
 
@@ -572,6 +616,7 @@
       var value = opt.getAttribute('data-value') || '';
       if (cfg.onChange) cfg.onChange(value);
       syncLabel(value);
+      checkFilterSetting(wrap, !!value);
       closePanels();
     });
 
@@ -615,6 +660,7 @@
 
     function setSelected(arr) {
       if (cfg.setSelected) cfg.setSelected(arr);
+      checkFilterSetting(wrap, !!(arr && arr.length));
     }
 
     function getOptions() {
@@ -1192,6 +1238,7 @@
 
     function notifyChange() {
       if (cfg.onChange) cfg.onChange(rangeStart, rangeEnd, activeShortcut);
+      checkFilterSetting(wrap, !!(rangeStart && rangeEnd));
     }
 
     function setRange(start, end, shortcut, silent) {
@@ -1378,6 +1425,7 @@
       }
       syncLabel();
       if (!silent && typeof cfg.onChange === 'function') cfg.onChange(value);
+      if (!silent) checkFilterSetting(wrap, !!value);
     }
 
     function setValue(str, silent) {
@@ -1752,6 +1800,30 @@
 
   document.addEventListener('click', closePanels);
 
+  document.addEventListener('input', function (e) {
+    var t = e.target;
+    if (!t || !t.closest || !t.matches || !t.matches('input, textarea')) return;
+    if (t.type === 'checkbox' || t.type === 'radio') return;
+    if (t.closest('.multi-panel, .search-select-panel, .cascade-panel, .date-panel, .single-panel, .datetime-panel')) return;
+    checkFilterSetting(t, !!String(t.value || '').trim());
+  });
+
+  document.addEventListener('change', function (e) {
+    var box = e.target;
+    if (!box || !box.matches || !box.matches('.filter-setting-item > input[type="checkbox"]')) return;
+    if (box.checked) return;
+    clearFilterSettingItem(box.closest('.filter-setting-item'));
+  });
+
+  document.addEventListener('click', function (e) {
+    var opt = e.target && e.target.closest && e.target.closest('.reject-count__panel .single-option');
+    if (!opt) return;
+    var item = opt.closest('.filter-setting-item');
+    if (!item) return;
+    var input = item.querySelector('.reject-count__input');
+    checkFilterSetting(item, !!(input && String(input.value || '').trim()));
+  }, true);
+
   /** 表单输入框清除按钮 */
   function bindInputClearable(cfg) {
     var wrap = typeof cfg === 'string' ? $(cfg) : (cfg.wrapId ? $(cfg.wrapId) : cfg.wrap);
@@ -1850,6 +1922,7 @@
     showToast: showToast,
     copyText: copyText,
     closePanels: closePanels,
+    checkFilterSetting: checkFilterSetting,
     fitDropdownPanel: fitDropdownPanel,
     adjustDropdownPlacement: adjustDropdownPlacement,
     openModal: openModal,
