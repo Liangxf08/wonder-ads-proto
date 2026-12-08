@@ -69,6 +69,7 @@
     'copy-library': 'copy',
     'tiktok-copy': 'tiktok',
     'material-collect': 'collect',
+    'ad-hosting': 'host',
     'task-center': 'task',
     'download-tasks': 'download',
     'create-ad-tasks': 'create-ad',
@@ -110,6 +111,7 @@
     item(53, '批量任务', 'page', 51, '任务中心', 'batch-tasks', 'BatchTask'),
     item(52, '创建广告', 'page', 51, '任务中心', 'create-ad-tasks', 'CreateAdTask'),
     item(28, '素材采集', 'page', 27, '工具', 'material-collect', 'MaterialCollect'),
+    item(55, '广告托管', 'page', 27, '工具', 'ad-hosting', 'AdHosting'),
     item(49, '看板', 'nav', '', '-', 'dashboard', 'Dashboard')
   ];
 

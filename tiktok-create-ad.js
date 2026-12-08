@@ -3179,7 +3179,16 @@
     { key: 'duration', label: '时长', kind: 'multi', options: CREATIVE_DURATION_OPTS },
     { key: 'source', label: '来源', kind: 'single', options: ['本地上传', '外部采集'] },
     { key: 'xmp', label: '同步XMP', kind: 'single', options: ['是', '否'] },
-    { key: 'mediaId', label: '媒体素材ID', kind: 'keyword', inputId: 'creativePickMediaIdInput' }
+    { key: 'mediaId', label: '媒体素材ID', kind: 'keyword', inputId: 'creativePickMediaIdInput' },
+    { key: 'rejectCount', label: '拒审次数', kind: 'count', inputId: 'creativePickRejectInput' }
+  ];
+  var CREATIVE_REJECT_OPS = [
+    { id: 'lt', label: '＜' },
+    { id: 'gt', label: '＞' },
+    { id: 'lte', label: '≤' },
+    { id: 'gte', label: '≥' },
+    { id: 'eq', label: '=' },
+    { id: 'neq', label: '≠' }
   ];
   var CREATIVE_COLUMN_GROUPS = ['属性', '数据'];
   function creativeColDef(key, name, group, kind, width, def, frozen, sortable) {
@@ -3285,7 +3294,9 @@
       duration: [],
       source: '',
       xmp: '',
-      mediaId: ''
+      mediaId: '',
+      rejectOp: 'lt',
+      rejectCount: ''
     };
   }
 
@@ -4419,6 +4430,7 @@
         if (yes !== applied.xmp) return false;
       }
       if (mediaKw && String(row.mediaId || '').toLowerCase().indexOf(mediaKw) < 0 && String(row.id).toLowerCase().indexOf(mediaKw) < 0) return false;
+      if (!matchCreativeRejectCount(row.rejectCount, applied.rejectOp, applied.rejectCount)) return false;
       return true;
     });
     var specs = creativePicker.sortSpecs || [];
@@ -4695,7 +4707,9 @@
       duration: (creativePicker.draft.duration || []).slice(),
       source: creativePicker.draft.source || '',
       xmp: creativePicker.draft.xmp || '',
-      mediaId: creativePicker.draft.mediaId || ''
+      mediaId: creativePicker.draft.mediaId || '',
+      rejectOp: creativePicker.draft.rejectOp || 'lt',
+      rejectCount: creativePicker.draft.rejectCount || ''
     };
   }
 
@@ -4720,6 +4734,7 @@
       var wrap = $(id);
       if (wrap) wrap.classList.remove('has-value');
     });
+    paintCreativeRejectControls();
     syncCreativePickSourceLabel();
     syncCreativePickXmpLabel();
     if (creativePickCreatorMulti) creativePickCreatorMulti.render();
@@ -4765,6 +4780,7 @@
       var wrap = $(id);
       if (wrap) wrap.classList.remove('has-value');
     });
+    paintCreativeRejectControls();
     var showDelivery = $('creativePickShowDelivery');
     if (showDelivery) showDelivery.checked = false;
     syncCreativePickSourceLabel();
@@ -4787,6 +4803,8 @@
     creativePicker.applied.source = '';
     creativePicker.applied.xmp = '';
     creativePicker.applied.mediaId = '';
+    creativePicker.applied.rejectCount = '';
+    creativePicker.applied.rejectOp = 'lt';
     clampCreativePickPage(getCreativePickFilteredRows().length);
     persistCreativePickPagination();
     renderCreativePicker();
@@ -4874,6 +4892,135 @@
     }
   }
 
+  function creativeRejectOpMeta(id) {
+    var key = id || 'lt';
+    var i;
+    for (i = 0; i < CREATIVE_REJECT_OPS.length; i += 1) {
+      if (CREATIVE_REJECT_OPS[i].id === key) return CREATIVE_REJECT_OPS[i];
+    }
+    return CREATIVE_REJECT_OPS[0];
+  }
+
+  function sanitizeCreativeRejectInput(input) {
+    if (!input) return;
+    var next = String(input.value || '').replace(/\D/g, '');
+    if (next === input.value) return;
+    var pos = input.selectionStart;
+    input.value = next;
+    if (pos != null && input.setSelectionRange) {
+      var p = Math.min(pos, next.length);
+      try { input.setSelectionRange(p, p); } catch (err) { /* ignore */ }
+    }
+  }
+
+  function paintCreativeRejectControls() {
+    var meta = creativeRejectOpMeta(creativePicker.draft.rejectOp);
+    var val = creativePicker.draft.rejectCount || '';
+    document.querySelectorAll('[data-creative-reject-op]').forEach(function (el) {
+      el.textContent = meta.label;
+    });
+    document.querySelectorAll('.reject-count__panel .single-option').forEach(function (opt) {
+      opt.classList.toggle('is-active', (opt.getAttribute('data-value') || '') === meta.id);
+    });
+    document.querySelectorAll('.reject-count__input').forEach(function (input) {
+      if (document.activeElement === input) return;
+      if (input.value !== val) input.value = val;
+    });
+    ['creativePickRejectWrap', 'creativePickFsWrap_rejectCount'].forEach(function (id) {
+      var wrap = $(id);
+      if (wrap) wrap.classList.toggle('has-value', !!String(val).trim());
+    });
+  }
+
+  function creativeRejectMarkup(cfg) {
+    var op = creativeRejectOpMeta(creativePicker.draft.rejectOp).id;
+    var val = creativePicker.draft.rejectCount || '';
+    return '<div class="reject-count">' +
+        '<span class="reject-count__prefix">拒审次数：</span>' +
+        '<span class="reject-count__op">' +
+          '<button class="reject-count__op-btn" type="button" id="' + cfg.triggerId + '" aria-label="运算符">' +
+            '<span data-creative-reject-op>' + escapeHtml(creativeRejectOpMeta(op).label) + '</span>' +
+            '<svg class="reject-count__chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5"/></svg>' +
+          '</button>' +
+          '<div class="single-panel reject-count__panel" id="' + cfg.panelId + '">' +
+            CREATIVE_REJECT_OPS.map(function (item) {
+              return '<button class="single-option' + (item.id === op ? ' is-active' : '') + '" type="button" data-value="' + item.id + '">' + escapeHtml(item.label) + '</button>';
+            }).join('') +
+          '</div>' +
+        '</span>' +
+        '<input class="reject-count__input" id="' + cfg.inputId + '" type="text" inputmode="numeric" placeholder="请输入" autocomplete="off" value="' + escapeHtml(val) + '" />' +
+      '</div>' +
+      '<button class="select-clear" type="button" id="' + cfg.clearId + '" aria-label="清除">' + CREATIVE_CLEAR_ICON + '</button>';
+  }
+
+  function bindCreativeRejectControl(cfg) {
+    var trigger = $(cfg.triggerId);
+    var panel = $(cfg.panelId);
+    var input = $(cfg.inputId);
+    var clearBtn = $(cfg.clearId);
+    if (!trigger || !panel || !input || trigger.getAttribute('data-bound') === '1') return;
+    trigger.setAttribute('data-bound', '1');
+
+    trigger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var willOpen = !panel.classList.contains('is-open');
+      if (UI.closePanels) UI.closePanels();
+      if (!willOpen) return;
+      panel.classList.add('is-open');
+      trigger.classList.add('is-open');
+      if (UI.adjustDropdownPlacement) UI.adjustDropdownPlacement(panel, trigger);
+      var modal = panel.closest('.modal');
+      var footer = modal && modal.querySelector('.modal__footer');
+      if (footer && panel.getBoundingClientRect().bottom > footer.getBoundingClientRect().top - 4) {
+        panel.classList.add('is-dropup');
+      }
+    });
+    panel.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var opt = e.target.closest('.single-option');
+      if (!opt || !panel.contains(opt)) return;
+      creativePicker.draft.rejectOp = opt.getAttribute('data-value') || 'lt';
+      paintCreativeRejectControls();
+      if (UI.closePanels) UI.closePanels();
+    });
+    input.addEventListener('input', function () {
+      sanitizeCreativeRejectInput(input);
+      creativePicker.draft.rejectCount = String(input.value || '').trim();
+      document.querySelectorAll('#creativePickDrawer .reject-count__input, #creativePickFilterModal .reject-count__input').forEach(function (other) {
+        if (other !== input) other.value = input.value;
+      });
+      paintCreativeRejectControls();
+    });
+    input.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (UI.closePanels) UI.closePanels();
+    });
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        creativePicker.draft.rejectOp = 'lt';
+        creativePicker.draft.rejectCount = '';
+        paintCreativeRejectControls();
+        if (UI.closePanels) UI.closePanels();
+      });
+    }
+  }
+
+  function matchCreativeRejectCount(rowCount, op, raw) {
+    if (raw === '' || raw == null) return true;
+    var limit = Number(raw);
+    if (!isFinite(limit)) return true;
+    var count = Number(rowCount) || 0;
+    if (op === 'gt') return count > limit;
+    if (op === 'gte') return count >= limit;
+    if (op === 'lt') return count < limit;
+    if (op === 'lte') return count <= limit;
+    if (op === 'eq') return count === limit;
+    if (op === 'neq') return count !== limit;
+    return count < limit;
+  }
+
   function creativePickFsControlHtml(f) {
     var key = f.key;
     if (key === 'date') {
@@ -4899,6 +5046,16 @@
             '<div class="date-cal" id="creativePickFsDateCalRight"></div>' +
           '</div>' +
         '</div>' +
+      '</div>';
+    }
+    if (f.kind === 'count') {
+      return '<div class="filter-setting-control' + (creativePicker.draft.rejectCount ? ' has-value' : '') + '" id="creativePickFsWrap_' + key + '">' +
+        creativeRejectMarkup({
+          triggerId: 'creativePickFsOpTrigger_' + key,
+          panelId: 'creativePickFsOpPanel_' + key,
+          inputId: 'creativePickFs_' + key,
+          clearId: 'creativePickFsClear_' + key
+        }) +
       '</div>';
     }
     if (f.kind === 'keyword') {
@@ -5000,6 +5157,7 @@
       var mediaWrap = $('creativePickMediaIdWrap');
       if (mediaWrap) mediaWrap.classList.toggle('has-value', !!(creativePicker.draft.mediaId || '').trim());
     }
+    paintCreativeRejectControls();
     syncCreativePickSourceLabel();
     syncCreativePickXmpLabel();
     if (creativePickCreatorMulti) creativePickCreatorMulti.render();
@@ -5065,6 +5223,16 @@
             if (fsWrap) fsWrap.classList.remove('has-value');
           });
         }
+        return;
+      }
+      if (f.kind === 'count') {
+        bindCreativeRejectControl({
+          wrapId: 'creativePickFsWrap_' + key,
+          triggerId: 'creativePickFsOpTrigger_' + key,
+          panelId: 'creativePickFsOpPanel_' + key,
+          inputId: 'creativePickFs_' + key,
+          clearId: 'creativePickFsClear_' + key
+        });
         return;
       }
       if (f.kind === 'keyword') {
@@ -5216,7 +5384,9 @@
       duration: (snap.draft.duration || []).slice(),
       source: snap.draft.source || '',
       xmp: snap.draft.xmp || '',
-      mediaId: snap.draft.mediaId || ''
+      mediaId: snap.draft.mediaId || '',
+      rejectOp: snap.draft.rejectOp || 'lt',
+      rejectCount: snap.draft.rejectCount || ''
     };
     creativePicker.visibleFilters = (snap.visibleFilters || CREATIVE_DEFAULT_FILTERS).slice();
     creativePicker.filterSettingsSnapshot = null;
@@ -5528,6 +5698,13 @@
     }
     bindKeyword('creativePickNameInput', 'creativePickNameWrap', 'creativePickNameClear', 'name');
     bindKeyword('creativePickMediaIdInput', 'creativePickMediaIdWrap', 'creativePickMediaIdClear', 'mediaId');
+    bindCreativeRejectControl({
+      wrapId: 'creativePickRejectWrap',
+      triggerId: 'creativePickRejectOpTrigger',
+      panelId: 'creativePickRejectOpPanel',
+      inputId: 'creativePickRejectInput',
+      clearId: 'creativePickRejectClear'
+    });
 
     function bindSingleFilter(wrapId, triggerId, panelId, clearId, field, syncLabel) {
       var wrap = $(wrapId);

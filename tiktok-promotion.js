@@ -34,6 +34,7 @@
   var OPT_EVENTS = ['广告收入价值', '安装'];
   var BID_TYPES = ['最大投放量', '成本上限'];
   var DEEP_BID_TYPES = ['目标ROAS', '最高价值'];
+  var BID_STRATEGIES = ['最高价值', '目标ROAS'];
   var LOCATION_SAMPLES = ['BR,EG,ID,IQ,JP,MM,PH,PK,SA,TH,TR,US', 'US,JP,KR', 'ID,TH,VN,PH', 'BR,MX,US'];
   /* 与 管理/产品列表/小游戏 目录一致（示例数据.xlsx · 小游戏） */
   var MINIS_SEED = [
@@ -136,6 +137,7 @@
     { key: 'adgroup', name: '广告组', tabs: ['adgroup', 'ad'], defByTab: { adgroup: true, ad: true } },
     { key: 'ad', name: '广告', tabs: ['ad'], defByTab: { ad: true } },
     { key: 'promo_type', name: '推广类型', tabs: ['campaign', 'adgroup'], defByTab: { campaign: true, adgroup: true } },
+    { key: 'bid_strategy', name: '出价策略', tabs: ['adgroup'], defByTab: { adgroup: true } },
     { key: 'create_time', name: '创建时间', tabs: ['campaign', 'adgroup', 'ad'], def: false },
     { key: 'status', name: '状态', tabs: ALL_TABS, defByTab: { account: false, campaign: true, adgroup: true, ad: true } },
     { key: 'platform', name: '平台', tabs: ALL_TABS, defByTab: { account: true, campaign: false, adgroup: false, ad: false } },
@@ -600,6 +602,7 @@
       status: '',
       statuses: [],
       promoTypes: [],
+      bid_strategy: [],
       releaseStart: null,
       releaseEnd: null,
       createStart: null,
@@ -747,6 +750,7 @@
   var productMulti = null;
   var optimizerMulti = null;
   var promoTypeApi = null;
+  var bidStrategyApi = null;
   var statusApi = null;
   var statusMulti = null;
   var accountClear = null;
@@ -932,6 +936,7 @@
       status: src.status || '',
       statuses: (src.statuses || []).slice(),
       promoTypes: (src.promoTypes || []).slice(),
+      bid_strategy: (src.bid_strategy || []).slice(),
       releaseStart: src.releaseStart ? new Date(src.releaseStart.getTime()) : null,
       releaseEnd: src.releaseEnd ? new Date(src.releaseEnd.getTime()) : null,
       createStart: src.createStart ? new Date(src.createStart.getTime()) : null,
@@ -1071,6 +1076,9 @@
       if (visibleFilters.indexOf('promo_type') >= 0 && applied.promoTypes && applied.promoTypes.length) {
         var promoField = currentTab === 'adgroup' ? row.promotion_type : row.app_promotion_type;
         if (applied.promoTypes.indexOf(promoField) < 0) return false;
+      }
+      if (visibleFilters.indexOf('bid_strategy') >= 0 && applied.bid_strategy && applied.bid_strategy.length) {
+        if (applied.bid_strategy.indexOf(row.deep_bid_type) < 0) return false;
       }
       if (visibleFilters.indexOf('platform') >= 0 && applied.platform.length && applied.platform.indexOf(row.platform) < 0) return false;
       if (visibleFilters.indexOf('product') >= 0 && applied.product.length && applied.product.indexOf(row.product_name) < 0) return false;
@@ -1787,6 +1795,7 @@
       if (adClear) adClear.sync();
     }
     if (visibleFilters.indexOf('promo_type') < 0) draft.promoTypes = [];
+    if (visibleFilters.indexOf('bid_strategy') < 0) draft.bid_strategy = [];
     if (visibleFilters.indexOf('platform') < 0) draft.platform = [];
     if (visibleFilters.indexOf('product') < 0) draft.product = [];
     if (visibleFilters.indexOf('optimizer') < 0) draft.optimizer = [];
@@ -1804,6 +1813,7 @@
     if (productMulti) productMulti.render();
     if (optimizerMulti) optimizerMulti.render();
     if (promoTypeApi) promoTypeApi.render();
+    if (bidStrategyApi) bidStrategyApi.render();
     if (statusMulti) statusMulti.render();
     if (statusApi) statusApi.syncLabel(draft.status);
   }
@@ -2114,6 +2124,7 @@
 
     bindFsMulti('platform', '平台：', currentPlatforms);
     if ($('fsWrap_promo_type')) bindFsMulti('promo_type', '推广类型：', promoTypeOptions);
+    if ($('fsWrap_bid_strategy')) bindFsMulti('bid_strategy', '出价策略：', function () { return BID_STRATEGIES.slice(); });
     if (currentTab !== 'account') {
       bindFsMulti('status', '状态：', function () { return EFFECTIVE_STATUSES; });
     }
@@ -2579,6 +2590,19 @@
     getOptions: promoTypeOptions,
     getSelected: function () { return draft.promoTypes || []; },
     setSelected: function (arr) { draft.promoTypes = Array.isArray(arr) ? arr : []; }
+  });
+
+  bidStrategyApi = UI.bindMultiSelect({
+    wrapId: 'bidStrategyWrap',
+    triggerId: 'bidStrategyTrigger',
+    panelId: 'bidStrategyPanel',
+    labelId: 'bidStrategyLabel',
+    listId: 'bidStrategyList',
+    clearId: 'bidStrategyClear',
+    prefix: '出价策略：',
+    getOptions: function () { return BID_STRATEGIES.slice(); },
+    getSelected: function () { return draft.bid_strategy || []; },
+    setSelected: function (arr) { draft.bid_strategy = Array.isArray(arr) ? arr : []; }
   });
 
   createDateApi = UI.bindDateRange({

@@ -129,9 +129,18 @@
     { key: 'duration', label: '时长', kind: 'multi', options: ['0-6s', '7-15s', '16-30s', '31-60s', '>60s'] },
     { key: 'source', label: '来源', kind: 'single', options: ['本地上传', '外部采集'] },
     { key: 'xmp', label: '同步XMP', kind: 'single', options: ['是', '否'] },
-    { key: 'mediaId', label: '媒体素材ID', kind: 'keyword', inputId: 'filterMediaId', placeholder: '请输入' }
+    { key: 'mediaId', label: '媒体素材ID', kind: 'keyword', inputId: 'filterMediaId', placeholder: '请输入' },
+    { key: 'rejectCount', label: '拒审次数', kind: 'count', inputId: 'filterRejectCount' }
   ];
   var DEFAULT_VISIBLE_FILTERS = ['date', 'name', 'creator', 'sysTag'];
+  var REJECT_OPS = [
+    { id: 'lt', label: '＜' },
+    { id: 'gt', label: '＞' },
+    { id: 'lte', label: '≤' },
+    { id: 'gte', label: '≥' },
+    { id: 'eq', label: '=' },
+    { id: 'neq', label: '≠' }
+  ];
   var DURATION_OPTIONS = ['0-6s', '7-15s', '16-30s', '31-60s', '>60s'];
   var SOURCE_OPTIONS = ['本地上传', '外部采集'];
   var TT_COLLECTED_FOLDER_ID = 'tt_collected';
@@ -455,7 +464,7 @@
     folderId: SYSTEM_FOLDER.id,
     folderKw: '',
     collapsed: buildDefaultCollapsed(),
-    draft: { creator: [], sysTag: [], manualTag: [], type: [], size: [], duration: [], source: '', xmp: '' },
+    draft: { creator: [], sysTag: [], manualTag: [], type: [], size: [], duration: [], source: '', xmp: '', rejectOp: 'lt', rejectCount: '' },
     dateCleared: false,
     visibleFilters: DEFAULT_VISIBLE_FILTERS.slice(),
     filterVisibleDraft: null,
@@ -1194,6 +1203,149 @@
     });
   }
 
+  function rejectOpMeta(id) {
+    var key = id || 'lt';
+    for (var i = 0; i < REJECT_OPS.length; i++) {
+      if (REJECT_OPS[i].id === key) return REJECT_OPS[i];
+    }
+    return REJECT_OPS[0];
+  }
+
+  function sanitizeRejectInput(input) {
+    if (!input) return;
+    var next = String(input.value || '').replace(/\D/g, '');
+    if (next === input.value) return;
+    var pos = input.selectionStart;
+    input.value = next;
+    if (pos != null && input.setSelectionRange) {
+      var p = Math.min(pos, next.length);
+      try { input.setSelectionRange(p, p); } catch (e) { /* 部分环境不可设光标 */ }
+    }
+  }
+
+  function paintRejectControls() {
+    var meta = rejectOpMeta(state.draft.rejectOp);
+    var val = state.draft.rejectCount || '';
+    document.querySelectorAll('[data-reject-op-label]').forEach(function (el) {
+      el.textContent = meta.label;
+    });
+    document.querySelectorAll('.reject-count__panel .single-option').forEach(function (opt) {
+      opt.classList.toggle('is-active', (opt.getAttribute('data-value') || '') === meta.id);
+    });
+    document.querySelectorAll('.reject-count__input').forEach(function (input) {
+      if (document.activeElement === input) return;
+      if (input.value !== val) input.value = val;
+    });
+    ['rejectCountWrap', 'fsWrap_rejectCount'].forEach(function (id) {
+      var wrap = $(id);
+      if (wrap) wrap.classList.toggle('has-value', !!String(val).trim());
+    });
+  }
+
+  function rejectCountMarkup(cfg) {
+    var op = rejectOpMeta(state.draft.rejectOp).id;
+    var val = state.draft.rejectCount || '';
+    return '<div class="reject-count">' +
+        '<span class="reject-count__prefix">拒审次数：</span>' +
+        '<span class="reject-count__op">' +
+          '<button class="reject-count__op-btn" type="button" id="' + cfg.triggerId + '" aria-label="运算符">' +
+            '<span data-reject-op-label>' + escapeHtml(rejectOpMeta(op).label) + '</span>' +
+            '<svg class="reject-count__chevron" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M3 4.5L6 7.5L9 4.5"/></svg>' +
+          '</button>' +
+          '<div class="single-panel reject-count__panel" id="' + cfg.panelId + '">' +
+            REJECT_OPS.map(function (item) {
+              return '<button class="single-option' + (item.id === op ? ' is-active' : '') + '" type="button" data-value="' + item.id + '">' + escapeHtml(item.label) + '</button>';
+            }).join('') +
+          '</div>' +
+        '</span>' +
+        '<input class="reject-count__input" id="' + cfg.inputId + '" type="text" inputmode="numeric" placeholder="请输入" autocomplete="off" value="' + escapeHtml(val) + '" />' +
+      '</div>' +
+      '<button class="select-clear" type="button" id="' + cfg.clearId + '" aria-label="清除">' + CLEAR_ICON + '</button>';
+  }
+
+  function bindRejectCountControl(cfg) {
+    var trigger = $(cfg.triggerId);
+    var panel = $(cfg.panelId);
+    var input = $(cfg.inputId);
+    var clearBtn = $(cfg.clearId);
+    if (!trigger || !panel || !input) return;
+
+    function openPanel() {
+      if (UI.closePanels) UI.closePanels();
+      panel.classList.add('is-open');
+      trigger.classList.add('is-open');
+      if (UI.adjustDropdownPlacement) UI.adjustDropdownPlacement(panel, trigger);
+      var modal = panel.closest('.modal');
+      var footer = modal && modal.querySelector('.modal__footer');
+      if (footer) {
+        var panelRect = panel.getBoundingClientRect();
+        var footerRect = footer.getBoundingClientRect();
+        if (panelRect.bottom > footerRect.top - 4) panel.classList.add('is-dropup');
+      }
+    }
+
+    trigger.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (panel.classList.contains('is-open')) {
+        if (UI.closePanels) UI.closePanels();
+        return;
+      }
+      openPanel();
+    });
+    panel.addEventListener('click', function (e) {
+      e.stopPropagation();
+      var opt = e.target.closest('.single-option');
+      if (!opt || !panel.contains(opt)) return;
+      state.draft.rejectOp = opt.getAttribute('data-value') || 'lt';
+      paintRejectControls();
+      if (UI.closePanels) UI.closePanels();
+    });
+    input.addEventListener('input', function () {
+      sanitizeRejectInput(input);
+      state.draft.rejectCount = String(input.value || '').trim();
+      document.querySelectorAll('.reject-count__input').forEach(function (other) {
+        if (other !== input) other.value = input.value;
+      });
+      paintRejectControls();
+    });
+    input.addEventListener('click', function (e) {
+      e.stopPropagation();
+      if (UI.closePanels) UI.closePanels();
+    });
+    if (clearBtn) {
+      clearBtn.addEventListener('click', function (e) {
+        e.preventDefault();
+        e.stopPropagation();
+        state.draft.rejectOp = 'lt';
+        state.draft.rejectCount = '';
+        paintRejectControls();
+        if (UI.closePanels) UI.closePanels();
+      });
+    }
+  }
+
+  function matchRejectCount(rowCount, op, raw) {
+    if (raw === '' || raw == null) return true;
+    var limit = Number(raw);
+    if (!isFinite(limit)) return true;
+    var count = Number(rowCount) || 0;
+    if (op === 'gt') return count > limit;
+    if (op === 'gte') return count >= limit;
+    if (op === 'lt') return count < limit;
+    if (op === 'lte') return count <= limit;
+    if (op === 'eq') return count === limit;
+    if (op === 'neq') return count !== limit;
+    return count < limit;
+  }
+
+  bindRejectCountControl({
+    wrapId: 'rejectCountWrap',
+    triggerId: 'rejectCountOpTrigger',
+    panelId: 'rejectCountOpPanel',
+    inputId: 'filterRejectCount',
+    clearId: 'filterRejectCountClear'
+  });
+
   function isFilterVisible(key) {
     return state.visibleFilters.indexOf(key) >= 0;
   }
@@ -1324,6 +1476,16 @@
           '</div>' +
           '<div class="search-select-panel__list" id="fsList_' + key + '"></div>' +
         '</div>' +
+      '</div>';
+    }
+    if (f.kind === 'count') {
+      return '<div class="filter-setting-control' + (state.draft.rejectCount ? ' has-value' : '') + '" id="fsWrap_' + key + '">' +
+        rejectCountMarkup({
+          triggerId: 'fsOpTrigger_' + key,
+          panelId: 'fsOpPanel_' + key,
+          inputId: 'fs_' + key,
+          clearId: 'fsClear_' + key
+        }) +
       '</div>';
     }
     if (f.kind === 'keyword') {
@@ -1478,6 +1640,16 @@
         });
         return;
       }
+      if (f.kind === 'count') {
+        bindRejectCountControl({
+          wrapId: 'fsWrap_' + key,
+          triggerId: 'fsOpTrigger_' + key,
+          panelId: 'fsOpPanel_' + key,
+          inputId: 'fs_' + key,
+          clearId: 'fsClear_' + key
+        });
+        return;
+      }
       if (f.kind === 'keyword') {
         var fsInput = $('fs_' + key);
         var mainInput = $(f.inputId);
@@ -1533,7 +1705,9 @@
           source: state.draft.source,
           xmp: state.draft.xmp,
           name: (($('filterName') && $('filterName').value) || ''),
-          mediaId: (($('filterMediaId') && $('filterMediaId').value) || '')
+          mediaId: (($('filterMediaId') && $('filterMediaId').value) || ''),
+          rejectOp: state.draft.rejectOp || 'lt',
+          rejectCount: state.draft.rejectCount || ''
         },
         dateStart: dateApi && dateApi.getStart() ? new Date(dateApi.getStart().getTime()) : null,
         dateEnd: dateApi && dateApi.getEnd() ? new Date(dateApi.getEnd().getTime()) : null,
@@ -1590,6 +1764,9 @@
       $('filterMediaId').value = snap.draft.mediaId || '';
       if (mediaClearApi && mediaClearApi.sync) mediaClearApi.sync();
     }
+    state.draft.rejectOp = snap.draft.rejectOp || 'lt';
+    state.draft.rejectCount = snap.draft.rejectCount || '';
+    paintRejectControls();
     state.dateCleared = !!snap.dateCleared;
     if (!state.dateCleared && dateApi && snap.dateStart && snap.dateEnd) {
       dateApi.setRange(snap.dateStart, snap.dateEnd, null, true);
@@ -1654,6 +1831,8 @@
       source: isFilterVisible('source') ? (state.draft.source || '') : '',
       name: isFilterVisible('name') ? (($('filterName') && $('filterName').value) || '').trim() : '',
       mediaId: isFilterVisible('mediaId') ? (($('filterMediaId') && $('filterMediaId').value) || '').trim() : '',
+      rejectCount: isFilterVisible('rejectCount') ? (state.draft.rejectCount || '').trim() : '',
+      rejectOp: isFilterVisible('rejectCount') ? (state.draft.rejectOp || 'lt') : '',
       start: useDate && dateApi ? dateApi.getStart() : null,
       end: useDate && dateApi ? dateApi.getEnd() : null,
       deliveryStart: useDeliveryDate ? dataDateApi.getStart() : null,
@@ -1665,12 +1844,13 @@
   }
 
   function resetFilters() {
-    state.draft = { creator: [], sysTag: [], manualTag: [], type: [], size: [], duration: [], source: '', xmp: '' };
+    state.draft = { creator: [], sysTag: [], manualTag: [], type: [], size: [], duration: [], source: '', xmp: '', rejectOp: 'lt', rejectCount: '' };
     state.dateCleared = false;
     if ($('filterName')) $('filterName').value = '';
     if ($('filterMediaId')) $('filterMediaId').value = '';
     if (nameClearApi && nameClearApi.sync) nameClearApi.sync();
     if (mediaClearApi && mediaClearApi.sync) mediaClearApi.sync();
+    paintRejectControls();
     if (dateApi && dateApi.setRange) {
       var today = new Date();
       today.setHours(0, 0, 0, 0);
@@ -1737,6 +1917,8 @@
       source: '',
       name: '',
       mediaId: '',
+      rejectCount: '',
+      rejectOp: '',
       start: (!state.dateCleared && dateApi) ? dateApi.getStart() : null,
       end: (!state.dateCleared && dateApi) ? dateApi.getEnd() : null
     };
@@ -1774,6 +1956,7 @@
         if (!nameHit && !idHit) return false;
       }
       if (f.mediaId && String(row.mediaId || '').toLowerCase().indexOf(f.mediaId.toLowerCase()) === -1) return false;
+      if (!matchRejectCount(row.rejectCount, f.rejectOp, f.rejectCount)) return false;
       if (!inDateRange(row, f.start, f.end)) return false;
       return true;
     });

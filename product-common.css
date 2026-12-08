@@ -737,6 +737,74 @@ label:has(input[type="checkbox"][disabled]),
 .single-option:hover { background: var(--color-gray-hover, #F5F7FA); }
 .single-option.is-active { color: var(--color-primary); background: transparent; }
 
+/* 拒审次数：运算符下拉 + 后接数字输入。页面筛选 200，筛选设置沿用 280 */
+.reject-count {
+  display: flex;
+  align-items: center;
+  width: 100%;
+  height: 32px;
+  padding: 0 32px 0 12px;
+  border: 1px solid var(--color-border-2, #E5E6EB);
+  border-radius: var(--border-radius-medium, 4px);
+  background: var(--color-bg-white, #fff);
+  box-sizing: border-box;
+}
+.reject-count:hover,
+.reject-count:focus-within { border-color: var(--color-primary, #165DFF); }
+.reject-count:focus-within { box-shadow: var(--form-focus-shadow, 0 0 0 2px rgba(22, 93, 255, 0.2)); }
+.reject-count__prefix {
+  flex-shrink: 0;
+  white-space: nowrap;
+  color: var(--color-text-1, #1D2129);
+  font-size: 14px;
+  line-height: 1;
+}
+.reject-count__op { position: relative; flex-shrink: 0; }
+.reject-count__op-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  height: 30px;
+  padding: 0 2px 0 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-1, #1D2129);
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
+.reject-count__chevron {
+  width: 12px;
+  height: 12px;
+  color: var(--color-text-3, #86909C);
+  flex-shrink: 0;
+  transition: transform 0.15s;
+}
+.reject-count__op-btn.is-open .reject-count__chevron { transform: rotate(180deg); }
+.reject-count__input {
+  flex: 1;
+  min-width: 0;
+  height: 30px;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: 0;
+  font-family: inherit;
+  font-size: 14px;
+  line-height: 30px;
+  color: var(--color-text-1, #1D2129);
+}
+.reject-count__input::placeholder { color: var(--color-text-4, #C9CDD4); }
+.reject-count__panel.single-panel {
+  right: auto;
+  width: 72px;
+  min-width: 72px;
+}
+.reject-count__panel .single-option { justify-content: center; padding: 0 8px; }
+.filter-item:has(.reject-count__panel.is-open),
+.filter-setting-item:has(.reject-count__panel.is-open) { z-index: 40; }
+
 .single-panel--search {
   max-height: 280px;
   padding: 0;

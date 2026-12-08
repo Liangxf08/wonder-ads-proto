@@ -79,7 +79,7 @@
   }
 
   function closePanels() {
-    document.querySelectorAll('.single-panel.is-open, .multi-panel.is-open, .cascade-panel.is-open, .date-panel.is-open, .compare-panel.is-open, .batch-menu.is-open, .search-select-panel.is-open, .size-cascade-panel.is-open').forEach(function (p) {
+    document.querySelectorAll('.single-panel.is-open, .multi-panel.is-open, .cascade-panel.is-open, .date-panel.is-open, .compare-panel.is-open, .batch-menu.is-open, .search-select-panel.is-open, .size-cascade-panel.is-open, .reject-count-panel.is-open').forEach(function (p) {
       p.classList.remove('is-open');
       p.classList.remove('is-dropup');
       p.classList.remove('is-align-right');
@@ -108,7 +108,7 @@
     document.querySelectorAll('.datetime-trigger-wrap.is-panel-open').forEach(function (w) {
       w.classList.remove('is-panel-open');
     });
-    document.querySelectorAll('.select-trigger.is-open, .date-range-trigger.is-open, .btn--dropdown.is-open').forEach(function (t) {
+    document.querySelectorAll('.select-trigger.is-open, .date-range-trigger.is-open, .btn--dropdown.is-open, .reject-count__op-btn.is-open').forEach(function (t) {
       t.classList.remove('is-open');
     });
   }
