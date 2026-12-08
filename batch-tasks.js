@@ -66,8 +66,10 @@
     };
   }
 
-  /* 覆盖图中的页面 / 对象 / 类型组合。日期相对今天，近 7 天内 13 条，另 1 条在窗口外。 */
+  /* 覆盖图中的页面 / 对象 / 类型组合。日期相对今天，近 7 天内 15 条，另 1 条在窗口外。 */
   var tasks = [
+    task('100016', '素材/素材库', '素材', '推送到渠道', 6, '进行中', 3, 0, 3, '用户B', 0, '11:32:00', '11:36:10'),
+    task('100015', '素材/素材库', '素材', '推送到渠道', 4, '已完成', 4, 0, 0, '用户A', 0, '11:06:00', '11:12:28'),
     task('100014', '素材/素材库', '素材', '推送到渠道', 12, '待开始', 0, 0, 0, '用户A', 0, '10:20:00', '10:20:00'),
     task('100013', '素材/素材库', '素材', '同步到XMP', 20, '进行中', 6, 2, 12, '用户B', 0, '09:40:00', '09:48:18'),
     task('100012', '推广/TikTok', '推广系列', '开启', 15, '已完成', 15, 0, 0, '用户A', 1, '16:08:00', '16:12:41'),
@@ -117,9 +119,9 @@
   var MATERIAL_COLS = [
     { check: true, width: 48 },
     { label: '操作对象', width: 120 },
-    { label: '素材名称', width: 280 },
+    { label: '素材名称', width: 240 },
     { label: '操作类型', width: 120 },
-    { label: '操作内容', width: 180 },
+    { label: '操作内容', width: 240 },
     { label: '状态', width: 100 },
     { label: '说明', width: 180 },
     { label: '操作', width: 120, action: true }
@@ -196,7 +198,13 @@
           message: message
         };
         if (material) {
+          var materialAccount = ACCOUNTS[n % ACCOUNTS.length];
           item.materialName = MATERIAL_BASES[n % MATERIAL_BASES.length] + '_1080x1920_' + pad(n + 1);
+          item.accountName = materialAccount.name;
+          item.accountId = materialAccount.id;
+          item.channelMaterialId = status === '已完成'
+            ? ('178900000010001' + String(10000 + n).slice(-4))
+            : '';
           item.change = '-';
         } else {
           var account = ACCOUNTS[n % ACCOUNTS.length];
@@ -600,12 +608,15 @@
     return '<td class="cell-ellipsis" title="' + escapeHtml(text) + '">' + escapeHtml(text) + '</td>';
   }
 
-  function entityCell(name, id) {
-    if (!name && !id) return '<td>-</td>';
-    var idHtml = id
-      ? '<span class="pair__id"><span class="pair__id-text" title="' + escapeHtml(id) + '">' + escapeHtml(id) + '</span>' +
-        '<button class="copy-btn" type="button" data-copy="' + escapeHtml(id) + '" aria-label="复制">' + UI.COPY_ICON + '</button></span>'
-      : '';
+  function entityCell(name, id, dash) {
+    if (!name && !id && !dash) return '<td>-</td>';
+    var idHtml = '';
+    if (id) {
+      idHtml = '<span class="pair__id"><span class="pair__id-text" title="' + escapeHtml(id) + '">' + escapeHtml(id) + '</span>' +
+        '<button class="copy-btn" type="button" data-copy="' + escapeHtml(id) + '" aria-label="复制">' + UI.COPY_ICON + '</button></span>';
+    } else if (dash) {
+      idHtml = '<span class="pair__id"><span class="pair__id-text">-</span></span>';
+    }
     return '<td><div class="pair"><div class="pair__name" title="' + escapeHtml(name || '-') + '">' + escapeHtml(name || '-') + '</div>' + idHtml + '</div></td>';
   }
 
@@ -675,7 +686,7 @@
     if (batchCancelBtn) batchCancelBtn.hidden = false;
     if (batchRetryBtn) batchRetryBtn.hidden = false;
     var table = $('subTable');
-    if (table) table.classList.toggle('is-flat', material);
+    if (table) table.classList.remove('is-flat');
     renderSubColumns(material);
 
     var rows = detailItems(row);
@@ -697,9 +708,9 @@
             '<td class="col-check"><label class="cell-check"><input type="checkbox" data-row-check="' + escapeHtml(item.key) + '"' +
             (selectedKeys[item.key] ? ' checked' : '') + ' aria-label="选择" /></label></td>' +
             textCell(row.objectName) +
-            textCell(item.materialName) +
+            entityCell(item.materialName, item.status === '已完成' ? item.channelMaterialId : '', true) +
             textCell(item.action) +
-            textCell(item.change) +
+            entityCell(item.accountName, item.accountId) +
             '<td>' + statusHtml(item.status) + '</td>' +
             textCell(item.message) +
             actions +
