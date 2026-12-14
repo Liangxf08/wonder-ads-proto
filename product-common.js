@@ -1110,21 +1110,29 @@
 
     function getShortcutRange(key) {
       var today = startOfDay(new Date());
+      /* 推广报表日期：近7天 / 近30天 / 本周 / 本月不含今天。今天、昨天、上周、上月不变。 */
+      var endCap = cfg.excludeToday ? addDays(today, -1) : today;
       if (key === 'today') return [today, today];
       if (key === 'yesterday') {
         var y = addDays(today, -1);
         return [y, y];
       }
-      if (key === 'last7') return [addDays(today, -6), today];
-      if (key === 'last30') return [addDays(today, -29), today];
-      if (key === 'thisWeek') return [mondayOf(today), today];
+      if (key === 'last7') return [addDays(endCap, -6), endCap];
+      if (key === 'last30') return [addDays(endCap, -29), endCap];
+      if (key === 'thisWeek') {
+        var weekStart = mondayOf(today);
+        if (weekStart > endCap) return [endCap, endCap];
+        return [weekStart, endCap];
+      }
       if (key === 'lastWeek') {
         var thisMon = mondayOf(today);
         var lastMon = addDays(thisMon, -7);
         return [lastMon, addDays(lastMon, 6)];
       }
       if (key === 'thisMonth') {
-        return [new Date(today.getFullYear(), today.getMonth(), 1), today];
+        var monthStart = new Date(today.getFullYear(), today.getMonth(), 1);
+        if (monthStart > endCap) return [endCap, endCap];
+        return [monthStart, endCap];
       }
       if (key === 'lastMonth') {
         var first = new Date(today.getFullYear(), today.getMonth() - 1, 1);
@@ -1163,6 +1171,13 @@
       });
     }
 
+    function spanLock() {
+      if (!cfg.spanLock) return null;
+      var lock = cfg.spanLock();
+      if (!lock || !lock.days || lock.days < 1) return null;
+      return lock;
+    }
+
     function renderOneCalendar(el, year, month, side) {
       if (!el) return;
       var weekLabels = ['一', '二', '三', '四', '五', '六', '日'];
@@ -1186,15 +1201,19 @@
         var isStart = !out && selStart && sameDay(d, selStart);
         var isEnd = !out && selEnd && sameDay(d, selEnd);
         var inRange = !out && selStart && selEnd && d >= selStart && d <= selEnd && !sameDay(selStart, selEnd);
+        var lock = spanLock();
+        var afterMax = !!(lock && lock.maxStart && startOfDay(d) > startOfDay(lock.maxStart));
+        var chosen = (isStart || isEnd || inRange);
         var cls = [
           'date-cal__day',
           out ? 'is-out' : '',
           sameDay(d, today) ? 'is-today' : '',
           isStart ? 'is-range-start' : '',
           isEnd ? 'is-range-end' : '',
-          inRange || isStart || isEnd ? 'is-in-range' : ''
+          inRange || isStart || isEnd ? 'is-in-range' : '',
+          afterMax && !chosen ? 'is-disabled' : ''
         ].filter(Boolean).join(' ');
-        daysHtml += '<button class="' + cls + '" type="button" data-day="' + key + '"><span class="date-cal__day-num">' + d.getDate() + '</span></button>';
+        daysHtml += '<button class="' + cls + '" type="button"' + (afterMax ? ' disabled' : '') + ' data-day="' + key + '"><span class="date-cal__day-num">' + d.getDate() + '</span></button>';
       }
 
       var calAttr = ' data-cal="' + side + '"';
@@ -1222,7 +1241,26 @@
       return new Date(base.getFullYear(), base.getMonth(), 1);
     }
 
+    /* 开始月历为结束月的上个月，结束月历为结束日期所在月。同一月份时左栏回退一个月。 */
+    function placeCalendarViews() {
+      var endBase = rangeEnd || rangeStart || new Date();
+      var startBase = rangeStart || endBase;
+      var endMonth = monthDate(endBase);
+      var startMonth = monthDate(startBase);
+      if (startMonth.getTime() === endMonth.getTime()) {
+        leftView = new Date(endMonth.getFullYear(), endMonth.getMonth() - 1, 1);
+        rightView = endMonth;
+        return;
+      }
+      leftView = startMonth;
+      rightView = endMonth;
+    }
+
     function ensureViews() {
+      if (cfg.calendarPrevMonth) {
+        if (!leftView || !rightView) placeCalendarViews();
+        return;
+      }
       if (!leftView) leftView = monthDate(rangeStart || rangeEnd || new Date());
       if (!rightView) {
         var endBase = rangeEnd || leftView;
@@ -1251,8 +1289,11 @@
       }
       pickingStart = null;
       activeShortcut = shortcut == null ? matchShortcut(rangeStart, rangeEnd) : shortcut;
-      leftView = monthDate(rangeStart);
-      rightView = monthDate(rangeEnd);
+      if (cfg.calendarPrevMonth) placeCalendarViews();
+      else {
+        leftView = monthDate(rangeStart);
+        rightView = monthDate(rangeEnd);
+      }
       syncDateLabel();
       syncShortcutActive();
       renderCalendars();
@@ -1268,6 +1309,7 @@
       closePanels();
       panel.classList.add('is-open');
       trigger.classList.add('is-open');
+      if (cfg.calendarPrevMonth) placeCalendarViews();
       renderCalendars();
       fitDropdownPanel(panel);
     }
@@ -1310,9 +1352,16 @@
         return;
       }
       var dayBtn = e.target.closest('[data-day]');
-      if (!dayBtn) return;
+      if (!dayBtn || dayBtn.disabled) return;
       var d = parseDate(dayBtn.getAttribute('data-day'));
       if (!d) return;
+      var lock = spanLock();
+      if (lock) {
+        if (lock.maxStart && startOfDay(d) > startOfDay(lock.maxStart)) return;
+        setRange(d, addDays(d, lock.days - 1), null);
+        closeDatePanel();
+        return;
+      }
       if (!pickingStart) {
         pickingStart = startOfDay(d);
         rangeStart = pickingStart;

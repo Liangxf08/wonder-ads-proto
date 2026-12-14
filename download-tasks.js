@@ -66,7 +66,17 @@
     };
   }
 
-  var tasks = [
+  function readSessionTasks() {
+    try {
+      var raw = sessionStorage.getItem('delivery-report-download-tasks');
+      var list = raw ? JSON.parse(raw) : [];
+      return Array.isArray(list) ? list : [];
+    } catch (err) {
+      return [];
+    }
+  }
+
+  var tasks = readSessionTasks().concat([
     task('200012', '素材', '', '4821', '已完成', '用户A', 0, '10:20:18', '10:21:06'),
     task('200011', '报表', REPORT_NAMES[0], '1038', '已完成', '用户B', 0, '11:06:42', '11:07:15'),
     task('200010', '素材', '', '7742', '进行中', '用户A', 0, '14:32:09', '14:32:09'),
@@ -79,7 +89,7 @@
     task('200003', '报表', REPORT_NAMES[0], '8735', '已失败', '用户C', 6, '15:40:28', '15:41:11'),
     task('200002', '素材', '', '2590', '已完成', '用户A', 8, '09:05:16', '09:06:03'),
     task('200001', '报表', REPORT_NAMES[1], '4471', '已完成', '用户B', 10, '17:22:49', '17:23:30')
-  ];
+  ]);
 
   function statusHtml(status) {
     var cls = STATUS_DOT[status] || '';

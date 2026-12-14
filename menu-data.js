@@ -49,6 +49,7 @@
     batch: icon('<path d="M12 3l8 4.5L12 12 4 7.5 12 3z"/><path d="M4 12l8 4.5L20 12"/><path d="M4 16.5L12 21l8-4.5"/>'),
     derive: icon('<path d="M16 3h5v5"/><path d="M8 3H3v5"/><path d="M21 3l-7 7"/><path d="M3 3l7 7"/><path d="M12 14v7"/><path d="M8 18h8"/>'),
     host: icon('<path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z"/>'),
+    report: icon('<path d="M4 19V5"/><path d="M4 19h16"/><path d="M8 15v-4M12 15V8M16 15v-6"/>'),
     minis: icon('<rect x="3" y="4" width="8" height="14" rx="1.5"/><rect x="13" y="6" width="8" height="14" rx="1.5"/>'),
     tiktok: '素材/菜单图标/tiktok.png'
   };
@@ -76,11 +77,40 @@
     'batch-tasks': 'batch',
     'tiktok-asset': 'tiktok',
     'tiktok-minis': 'minis',
-    'tiktok-promotion': 'tiktok'
+    'tiktok-promotion': 'tiktok',
+    report: 'report',
+    'report-promo-tiktok': 'tiktok',
+    'report-material-tiktok': 'tiktok',
+    'report-efficiency-tiktok': 'tiktok',
+    'report-grant-tiktok': 'tiktok',
+    'report-txn-tiktok': 'tiktok'
   };
 
   var rows = [
     item(1, '首页', 'nav', '', '-', 'home', 'Home'),
+    item(60, '报表', 'nav', '', '-', 'report', 'Report'),
+    item(62, 'TikTok推广报表', 'page', 60, '报表', 'report-promo-tiktok', 'ReportPromoTiktok'),
+    item(64, 'TikTok素材报表', 'page', 60, '报表', 'report-material-tiktok', 'ReportMaterialTiktok'),
+    item(66, 'TikTok人效报表', 'page', 60, '报表', 'report-efficiency-tiktok', 'ReportEfficiencyTiktok'),
+    item(68, 'TikTok赠款明细', 'page', 60, '报表', 'report-grant-tiktok', 'ReportGrantTiktok'),
+    item(69, 'TikTok交易明细', 'page', 60, '报表', 'report-txn-tiktok', 'ReportTxnTiktok'),
+    item(42, '推广', 'nav', '', '-', 'promotion', 'Promotion'),
+    item(43, 'TikTok', 'page', 42, '推广', 'tiktok-promotion', 'TiktokPromotion'),
+    item(22, '素材', 'nav', '', '-', 'material', 'Material'),
+    item(23, '素材库', 'page', 22, '素材', 'material-library', 'MaterialLibrary'),
+    item(24, '标签库', 'page', 22, '素材', 'tag-library', 'TagLibrary'),
+    item(26, '文案库', 'dir', 22, '素材', 'copy-library', 'CopyLibrary'),
+    item(50, 'TikTok', 'page', 26, '文案库', 'tiktok-copy', 'TiktokCopy'),
+    item(31, '资产', 'nav', '', '-', 'asset', 'Asset'),
+    item(32, 'TikTok', 'dir', 31, '资产', 'tiktok-asset', 'TiktokAsset'),
+    item(34, 'Mini 列表', 'page', 32, 'TikTok', 'tiktok-minis', 'TiktokMinis'),
+    item(27, '工具', 'nav', '', '-', 'tool', 'Tool'),
+    item(51, '任务中心', 'dir', 27, '工具', 'task-center', 'TaskCenter'),
+    item(54, '下载任务', 'page', 51, '任务中心', 'download-tasks', 'DownloadTask'),
+    item(53, '批量任务', 'page', 51, '任务中心', 'batch-tasks', 'BatchTask'),
+    item(52, '创建广告', 'page', 51, '任务中心', 'create-ad-tasks', 'CreateAdTask'),
+    item(28, '素材采集', 'page', 27, '工具', 'material-collect', 'MaterialCollect'),
+    item(55, '广告托管', 'page', 27, '工具', 'ad-hosting', 'AdHosting'),
     item(2, '管理', 'nav', '', '-', 'manager', 'Manager'),
     item(3, '菜单管理', 'page', 2, '管理', 'menu', 'MenuManager'),
     item(4, '权限管理', 'dir', 2, '管理', 'permission', 'Permission'),
@@ -94,25 +124,7 @@
     item(12, '批量操作', 'btn', 9, 'TikTok', 'batch', 'TiktokAccountBatch'),
     item(13, '编辑', 'btn', 9, 'TikTok', 'edit', 'TiktokAccountEdit'),
     item(19, '产品列表', 'dir', 2, '管理', 'product', 'Product'),
-    item(21, '小游戏', 'page', 19, '产品列表', 'minis', 'MinisProduct'),
-    item(22, '素材', 'nav', '', '-', 'material', 'Material'),
-    item(23, '素材库', 'page', 22, '素材', 'material-library', 'MaterialLibrary'),
-    item(24, '标签库', 'page', 22, '素材', 'tag-library', 'TagLibrary'),
-    item(26, '文案库', 'dir', 22, '素材', 'copy-library', 'CopyLibrary'),
-    item(50, 'TikTok', 'page', 26, '文案库', 'tiktok-copy', 'TiktokCopy'),
-    item(31, '资产', 'nav', '', '-', 'asset', 'Asset'),
-    item(32, 'TikTok', 'dir', 31, '资产', 'tiktok-asset', 'TiktokAsset'),
-    item(34, 'Mini 列表', 'page', 32, 'TikTok', 'tiktok-minis', 'TiktokMinis'),
-    item(42, '推广', 'nav', '', '-', 'promotion', 'Promotion'),
-    item(43, 'TikTok', 'page', 42, '推广', 'tiktok-promotion', 'TiktokPromotion'),
-    item(27, '工具', 'nav', '', '-', 'tool', 'Tool'),
-    item(51, '任务中心', 'dir', 27, '工具', 'task-center', 'TaskCenter'),
-    item(54, '下载任务', 'page', 51, '任务中心', 'download-tasks', 'DownloadTask'),
-    item(53, '批量任务', 'page', 51, '任务中心', 'batch-tasks', 'BatchTask'),
-    item(52, '创建广告', 'page', 51, '任务中心', 'create-ad-tasks', 'CreateAdTask'),
-    item(28, '素材采集', 'page', 27, '工具', 'material-collect', 'MaterialCollect'),
-    item(55, '广告托管', 'page', 27, '工具', 'ad-hosting', 'AdHosting'),
-    item(49, '看板', 'nav', '', '-', 'dashboard', 'Dashboard')
+    item(21, '小游戏', 'page', 19, '产品列表', 'minis', 'MinisProduct')
   ];
 
   rows.forEach(function (row) {
