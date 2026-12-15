@@ -659,7 +659,7 @@
       presetSeq: 1,
       sortState: { specs: [] },
       page: 1,
-      pageSize: 20,
+      pageSize: UI.cachedPageSize(),
       selectedIds: {},
       appliedScale: 1,
       metricFilters: {},
@@ -714,7 +714,7 @@
   var presetSeq = 1;
   var sortState = { specs: [] };
   var page = 1;
-  var pageSize = 20;
+  var pageSize = UI.cachedPageSize();
   var selectedIds = {};
   var appliedScale = 1;
   var metricFilters = {};
@@ -1706,7 +1706,7 @@
     presetSeq = s.presetSeq || 1;
     sortState = { specs: ((s.sortState && s.sortState.specs) || []).slice() };
     page = s.page || 1;
-    pageSize = s.pageSize || 20;
+    pageSize = UI.cachedPageSize();
     selectedIds = Object.assign({}, s.selectedIds || {});
     appliedScale = s.appliedScale || 1;
     metricFilters = clonePlain(s.metricFilters || {});

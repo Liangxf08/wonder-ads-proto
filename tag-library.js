@@ -125,14 +125,14 @@
       draft: { name: '', groupId: '' },
       applied: { name: '', groupId: '' },
       page: 1,
-      pageSize: 20,
+      pageSize: UI.cachedPageSize(),
       selected: {}
     },
     group: {
       draft: { name: '' },
       applied: { name: '' },
       page: 1,
-      pageSize: 20
+      pageSize: UI.cachedPageSize()
     },
     groupForm: { mode: 'add', id: null },
     tagForm: { mode: 'add', id: null, groupId: '' },

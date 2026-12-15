@@ -526,7 +526,7 @@
     draft: { channel: '', account: '', status: '', creator: '', start: null, end: null },
     applied: null,
     page: 1,
-    pageSize: 20,
+    pageSize: UI.cachedPageSize(),
     paginationBound: false
   };
 
@@ -534,7 +534,7 @@
   var subDraft = { status: '', account: '' };
   var subApplied = { status: '', account: '' };
   var subPage = 1;
-  var subPageSize = 10;
+  var subPageSize = UI.cachedPageSize();
   var subPaginationBound = false;
   var pendingConfirm = null;
   var selectedKeys = {};

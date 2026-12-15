@@ -895,10 +895,30 @@
     });
   }
 
-  var defaultPageSizes = [10, 20, 50, 100];
+  var PAGE_SIZE_STORAGE_KEY = 'delivery.pageSize';
+  var defaultPageSizes = [10, 20, 50, 100, 200, 300, 500];
 
   function setDefaultPageSizes(sizes) {
     if (Array.isArray(sizes) && sizes.length) defaultPageSizes = sizes.slice();
+  }
+
+  function normalizePageSize(n) {
+    n = Number(n);
+    return defaultPageSizes.indexOf(n) >= 0 ? n : 20;
+  }
+
+  function readPageSize() {
+    try {
+      return normalizePageSize(localStorage.getItem(PAGE_SIZE_STORAGE_KEY));
+    } catch (err) {
+      return 20;
+    }
+  }
+
+  function writePageSize(n) {
+    n = normalizePageSize(n);
+    try { localStorage.setItem(PAGE_SIZE_STORAGE_KEY, String(n)); } catch (err) { /* ignore */ }
+    return n;
   }
 
   function renderPagination(cfg) {
@@ -906,7 +926,7 @@
     if (!el) return;
     var total = cfg.total || 0;
     var page = cfg.page || 1;
-    var pageSize = cfg.pageSize || 20;
+    var pageSize = cfg.pageSize || readPageSize();
     var totalPages = Math.max(1, Math.ceil(total / pageSize) || 1);
     if (page > totalPages) page = totalPages;
 
@@ -962,7 +982,9 @@
     el.addEventListener('click', function (e) {
       var sizeOpt = e.target.closest('[data-size]');
       if (sizeOpt && el.contains(sizeOpt)) {
-        cfg.onPageSizeChange(Number(sizeOpt.getAttribute('data-size')) || 20);
+        var size = writePageSize(sizeOpt.getAttribute('data-size'));
+        if (typeof cfg.onPageSizeChange === 'function') cfg.onPageSizeChange(size);
+        else if (typeof cfg.setPageSize === 'function') cfg.setPageSize(size);
         return;
       }
       var sizeTrigger = e.target.closest('[data-page-size-trigger]');
@@ -975,7 +997,7 @@
         closePanels();
         if (open) {
           var rect = sizeTrigger.getBoundingClientRect();
-          if (window.innerHeight - rect.bottom < 180) panel.classList.add('is-dropup');
+          if (window.innerHeight - rect.bottom < 312) panel.classList.add('is-dropup');
           panel.classList.add('is-open');
           sizeTrigger.classList.add('is-open');
         }
@@ -989,22 +1011,41 @@
       var btn = e.target.closest('[data-page]');
       if (!btn || !el.contains(btn) || btn.disabled) return;
       var val = btn.getAttribute('data-page');
-      var totalPages = Math.max(1, Math.ceil((cfg.getTotal() || 0) / cfg.getPageSize()) || 1);
-      var page = cfg.getPage();
+      var totalPages = Math.max(1, Math.ceil(boundTotal(cfg) / boundPageSize(cfg)) || 1);
+      var page = boundPage(cfg);
       if (val === 'prev') page = Math.max(1, page - 1);
       else if (val === 'next') page = Math.min(totalPages, page + 1);
       else page = Number(val) || 1;
-      cfg.onPageChange(page);
+      if (typeof cfg.onPageChange === 'function') cfg.onPageChange(page);
+      else if (typeof cfg.setPage === 'function') cfg.setPage(page);
     });
 
     el.addEventListener('keydown', function (e) {
       var jump = e.target.closest('.page-jump__input');
       if (!jump || !el.contains(jump) || e.key !== 'Enter') return;
-      var totalPages = Math.max(1, Math.ceil((cfg.getTotal() || 0) / cfg.getPageSize()) || 1);
+      var totalPages = Math.max(1, Math.ceil(boundTotal(cfg) / boundPageSize(cfg)) || 1);
       var n = parseInt(jump.value, 10);
       if (!Number.isFinite(n)) n = 1;
-      cfg.onPageChange(Math.min(totalPages, Math.max(1, n)));
+      var page = Math.min(totalPages, Math.max(1, n));
+      if (typeof cfg.onPageChange === 'function') cfg.onPageChange(page);
+      else if (typeof cfg.setPage === 'function') cfg.setPage(page);
     });
+
+    function boundState(c) {
+      return typeof c.getState === 'function' ? (c.getState() || {}) : {};
+    }
+    function boundTotal(c) {
+      if (typeof c.getTotal === 'function') return c.getTotal() || 0;
+      return boundState(c).total || 0;
+    }
+    function boundPageSize(c) {
+      if (typeof c.getPageSize === 'function') return c.getPageSize() || readPageSize();
+      return boundState(c).pageSize || readPageSize();
+    }
+    function boundPage(c) {
+      if (typeof c.getPage === 'function') return c.getPage() || 1;
+      return boundState(c).page || 1;
+    }
   }
 
   /* 表格内复制按钮图标（与 TikTok 账户页账户 ID 一致，全局统一） */
@@ -2001,6 +2042,7 @@
     getSegValue: getSegValue,
     setSegValue: setSegValue,
     setDefaultPageSizes: setDefaultPageSizes,
+    cachedPageSize: readPageSize,
     renderPagination: renderPagination,
     bindPagination: bindPagination,
     COPY_ICON: COPY_ICON,

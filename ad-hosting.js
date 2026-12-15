@@ -78,7 +78,7 @@
     draft: { name: '', channel: '', object: '', creator: '', status: '' },
     applied: null,
     page: 1,
-    pageSize: 20,
+    pageSize: UI.cachedPageSize(),
     paginationBound: false,
     form: { mode: 'add', id: '', name: '', channel: '', object: '', trigger: '' },
     statusId: '',

@@ -90,7 +90,7 @@
     draft: { objectName: '', action: '', status: '', creator: '', start: null, end: null },
     applied: null,
     page: 1,
-    pageSize: 20,
+    pageSize: UI.cachedPageSize(),
     paginationBound: false
   };
 
@@ -100,7 +100,7 @@
     appliedStatus: '',
     appliedKeyword: '',
     page: 1,
-    pageSize: 20,
+    pageSize: UI.cachedPageSize(),
     paginationBound: false
   };
 

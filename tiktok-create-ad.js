@@ -345,11 +345,11 @@
   var adPackDraft = { name: '', creators: [] };
   var adPackApplied = { name: '', creators: [] };
   var adPackPage = 1;
-  var adPackPageSize = 20;
+  var adPackPageSize = UI.cachedPageSize();
   var adPickDraft = { text: '', creators: [] };
   var adPickApplied = { text: '', creators: [] };
   var adPickPage = 1;
-  var adPickPageSize = 20;
+  var adPickPageSize = UI.cachedPageSize();
   var adPackCreatorMulti = null;
   var adPickCreatorMulti = null;
   var adCopyBatchEditor = null;
@@ -3276,8 +3276,6 @@
   var creativePickDataDateApi = null;
   var creativePickSortApi = null;
 
-  var CREATIVE_PICK_PAGE_SIZES = [10, 20, 50, 100, 500];
-  var CREATIVE_PICK_PAGE_KEY = 'tiktokCreateAd.creativePick.pageSize';
   var CREATIVE_PICK_PAGE_NO_KEY = 'tiktokCreateAd.creativePick.page';
   var CREATIVE_PICK_REMEMBER_KEY = 'tiktokCreateAd.creativePick.rememberPage';
 
@@ -3311,12 +3309,7 @@
   }
 
   function loadCreativePickPageSize() {
-    if (!loadCreativePickRemember()) return 20;
-    try {
-      var n = parseInt(localStorage.getItem(CREATIVE_PICK_PAGE_KEY), 10);
-      if (CREATIVE_PICK_PAGE_SIZES.indexOf(n) >= 0) return n;
-    } catch (err) { /* ignore */ }
-    return 20;
+    return UI.cachedPageSize();
   }
 
   function loadCreativePickPageNo() {
@@ -3332,11 +3325,9 @@
     try {
       if (creativePicker.rememberPage) {
         localStorage.setItem(CREATIVE_PICK_REMEMBER_KEY, '1');
-        localStorage.setItem(CREATIVE_PICK_PAGE_KEY, String(creativePicker.pageSize));
         localStorage.setItem(CREATIVE_PICK_PAGE_NO_KEY, String(Math.max(1, creativePicker.page || 1)));
       } else {
         localStorage.setItem(CREATIVE_PICK_REMEMBER_KEY, '0');
-        localStorage.removeItem(CREATIVE_PICK_PAGE_KEY);
         localStorage.removeItem(CREATIVE_PICK_PAGE_NO_KEY);
       }
     } catch (err) { /* ignore */ }
@@ -4628,8 +4619,7 @@
       containerId: 'creativePickPagination',
       total: pack.total,
       page: creativePicker.page,
-      pageSize: creativePicker.pageSize,
-      pageSizes: CREATIVE_PICK_PAGE_SIZES
+      pageSize: creativePicker.pageSize
     });
     if (!creativePicker.paginationBound) {
       creativePicker.paginationBound = true;
@@ -6439,7 +6429,7 @@
     active: false,
     tabId: '',
     page: 1,
-    pageSize: 20,
+    pageSize: UI.cachedPageSize(),
     rows: []
   };
 

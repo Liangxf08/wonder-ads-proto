@@ -471,7 +471,7 @@
     filterSettingsSnapshot: null,
     applied: null,
     page: 1,
-    pageSize: 20,
+    pageSize: UI.cachedPageSize(),
     paginationBound: false,
     selected: {},
     /** 网格视图勾选的文件夹 id */
@@ -531,7 +531,7 @@
         kw: '',
         status: '',
         page: 1,
-        pageSize: 20,
+        pageSize: UI.cachedPageSize(),
         selected: {},
         paginationBound: false
       },
@@ -543,7 +543,7 @@
         draftStatus: '',
         status: '',
         page: 1,
-        pageSize: 20,
+        pageSize: UI.cachedPageSize(),
         paginationBound: false
       },
       reject: {
@@ -552,7 +552,7 @@
         draftKw: '',
         kw: '',
         page: 1,
-        pageSize: 20,
+        pageSize: UI.cachedPageSize(),
         paginationBound: false
       }
     },

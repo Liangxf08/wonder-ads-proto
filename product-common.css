@@ -1828,6 +1828,7 @@ th.col-action { z-index: 3; background: var(--color-fill-1, #F7F8FA); }
   min-width: 100%;
   right: 0;
   left: auto;
+  max-height: 304px;
 }
 
 .page-jump {

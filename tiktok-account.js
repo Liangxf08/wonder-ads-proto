@@ -253,7 +253,7 @@
   var authRows = buildAuthRows();
   var authFiltered = authRows.slice();
   var authPage = 1;
-  var authPageSize = 20;
+  var authPageSize = UI.cachedPageSize();
   var authOperators = [];
   var authAuto = '';
   var pendingAuthDeleteId = null;
@@ -695,7 +695,7 @@
   var sortApi = null;
   var ACTION_COL_WIDTH = 100;
   var page = 1;
-  var pageSize = 20;
+  var pageSize = UI.cachedPageSize();
   var currentTab = 'account';
 
   function includesText(value, kw) {

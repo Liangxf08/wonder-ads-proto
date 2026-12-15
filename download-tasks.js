@@ -104,7 +104,7 @@
     draft: { type: '', creator: '', status: '', start: null, end: null },
     applied: null,
     page: 1,
-    pageSize: 20,
+    pageSize: UI.cachedPageSize(),
     paginationBound: false
   };
 

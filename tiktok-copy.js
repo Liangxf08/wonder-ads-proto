@@ -54,12 +54,12 @@
   var copyDraft = { text: '', creators: [] };
   var copyApplied = { text: '', creators: [] };
   var copyPage = 1;
-  var copyPageSize = 20;
+  var copyPageSize = UI.cachedPageSize();
 
   var packDraft = { name: '', creators: [] };
   var packApplied = { name: '', creators: [] };
   var packPage = 1;
-  var packPageSize = 20;
+  var packPageSize = UI.cachedPageSize();
   var packExpanded = {};
 
   function currentCreator() {

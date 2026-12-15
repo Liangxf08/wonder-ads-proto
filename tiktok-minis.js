@@ -97,7 +97,7 @@
   var draft = { type: '', status: '' };
   var applied = { account: '', mini: '', type: '', status: '' };
   var page = 1;
-  var pageSize = 20;
+  var pageSize = UI.cachedPageSize();
 
   function includesText(value, keyword) {
     return String(value || '').toLowerCase().indexOf(keyword) !== -1;

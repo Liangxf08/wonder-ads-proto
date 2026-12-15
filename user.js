@@ -213,7 +213,7 @@
     },
     applied: null,
     page: 1,
-    pageSize: 20,
+    pageSize: UI.cachedPageSize(),
     editId: null,
     editRoles: [],
     editDataGroups: [],
@@ -222,7 +222,7 @@
     logUserId: null,
     logType: '',
     logPage: 1,
-    logPageSize: 20,
+    logPageSize: UI.cachedPageSize(),
     paginationBound: false,
     logPaginationBound: false
   };

@@ -160,7 +160,7 @@
     draft: { name: '', status: '' },
     applied: null,
     page: 1,
-    pageSize: 20,
+    pageSize: UI.cachedPageSize(),
     paginationBound: false,
     editMode: 'edit',
     editId: null,

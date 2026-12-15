@@ -197,7 +197,7 @@
     owners: [],
     status: '',
     page: 1,
-    pageSize: 20,
+    pageSize: UI.cachedPageSize(),
     editingId: null
   };
   var filterMultis = {};
