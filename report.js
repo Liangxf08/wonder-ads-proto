@@ -188,6 +188,17 @@
     Word_Dig_IOS_01: { product: 'Word Dig', platform: 'iOS', optimizer: '用户G' },
     Color_Tetris_IOS_01: { product: 'Color Tetris', platform: 'iOS', optimizer: '用户H' }
   };
+  var PRODUCT_OPTIMIZER = {};
+  (function () {
+    var linked = {};
+    Object.keys(ACCOUNT_LINKS).forEach(function (account) {
+      var link = ACCOUNT_LINKS[account];
+      if (link && link.product) linked[link.product] = link.optimizer;
+    });
+    PRODUCTS.forEach(function (item, index) {
+      PRODUCT_OPTIMIZER[item.name] = linked[item.name] || USERS[index % USERS.length];
+    });
+  })();
 
   function productByName(name) {
     for (var i = 0; i < PRODUCTS.length; i += 1) {
@@ -279,7 +290,7 @@
   var frozenCount = 0;
   var sortSpecs = [];
   var pageNo = 1;
-  var pageSize = 20;
+  var pageSize = UI.cachedPageSize();
   var viewMode = 'table';
   var metricFilters = {};
   var metricColors = {};
@@ -387,7 +398,7 @@
 
   function dimValueList(name, start, end) {
     var days = eachDay(start, end);
-    var promoDates = pageKey === 'report-promo-tiktok';
+    var promoDates = pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok';
     if (name === '按日') return days.map(formatDay);
     if (name === '按周') {
       var weeks = [];
@@ -482,6 +493,7 @@
 
   function metricsFromParts(parts) {
     if (pageKey === 'report-promo-tiktok') return derivePromo(parts);
+    if (pageKey === 'report-efficiency-tiktok') return deriveEfficiency(parts);
     var impr = parts.impr || 0;
     var click = parts.click || 0;
     var spend = parts.spend || 0;
@@ -608,6 +620,40 @@
       });
       return promoParts;
     }
+    if (pageKey === 'report-efficiency-tiktok') {
+      function spanInt(name, min, max) {
+        return min + Math.floor(u(name) * (max - min + 1));
+      }
+      var collect = spanInt('col', 1000, 50000);
+      var upload = spanInt('upl', 1000, 50000);
+      var newAd = spanInt('new', 2000, 50000);
+      var spendAd = spanInt('spd', 1000, newAd - 1000);
+      var effSpend = +(40 + u('spend') * 5600).toFixed(2);
+      var adTotal = Math.round(40 + u('impr') * 1200);
+      var highBill = u('bill') > 0.4;
+      var expected = highBill
+        ? +(effSpend / (1.22 + u('ex') * 0.7)).toFixed(2)
+        : +(effSpend * (1.05 + u('ex') * 0.5)).toFixed(2);
+      var adValue = +(effSpend * (0.25 + u('av') * 1.4)).toFixed(2);
+      var payValue = +(effSpend * (0.02 + u('pv') * 0.45)).toFixed(2);
+      var productCnt = spanInt('pc', 10, 100);
+      var activeAcc = spanInt('acc', 100, 4000);
+      return {
+        collect: collect,
+        upload: upload,
+        newAd: newAd,
+        spendAd: spendAd,
+        productCnt: productCnt,
+        activeAcc: activeAcc,
+        spend: effSpend,
+        adRev0: +(adValue * (0.18 + u('d0a') * 0.45)).toFixed(2),
+        payRev0: +(payValue * (0.2 + u('d0p') * 0.5)).toFixed(2),
+        adValue: adValue,
+        payValue: payValue,
+        adTotal: adTotal,
+        expected: expected
+      };
+    }
     var media = {
       impr: Math.round(400 + u('impr') * 80000),
       spend: +(20 + u('spend') * 2800).toFixed(2)
@@ -621,12 +667,6 @@
       media.play3 = 0.18 + u('p3') * 0.62;
       media.finish = 0.04 + u('fin') * 0.36;
       media.avgplay = +(1.5 + u('dur') * 18).toFixed(2);
-    }
-    if (pageKey === 'report-efficiency-tiktok') {
-      media.created = 1 + Math.floor(u('new') * 14);
-      media.live = 3 + Math.floor(u('live') * 36);
-      media.accounts = 1 + Math.floor(u('acc') * 5);
-      media.activeAcc = 1 + Math.floor(u('act') * media.accounts);
     }
     return media;
   }
@@ -671,6 +711,30 @@
     if (identity['上线时间']) identity['上线时间'] = meta.release;
   }
 
+  function alignEfficiencyIdentity(identity) {
+    if (pageKey !== 'report-efficiency-tiktok') return;
+    var meta = identity['产品'] ? PRODUCT_META[identity['产品']] : null;
+    if (meta && identity['平台']) identity['平台'] = meta.platform;
+    if (identity['产品'] && identity['优化师']) {
+      var owner = PRODUCT_OPTIMIZER[identity['产品']];
+      if (owner) identity['优化师'] = owner;
+    }
+  }
+
+  function fillEfficiencyAttrs(identity, attrs) {
+    if (pageKey !== 'report-efficiency-tiktok') return;
+    if (identity['产品'] || !identity['优化师']) return;
+    var owned = PRODUCTS.filter(function (item) {
+      if (PRODUCT_OPTIMIZER[item.name] !== identity['优化师']) return false;
+      if (identity['平台'] && item.platform !== identity['平台']) return false;
+      return true;
+    });
+    if (!owned.length) return;
+    var pick = owned[hash(identity['优化师'] + '|' + (identity['平台'] || '')) % owned.length];
+    attrs['产品'] = pick.name;
+    if (!identity['平台']) attrs['平台'] = pick.platform;
+  }
+
   function fillLinkedAttrs(identity, attrs) {
     if (pageKey === 'report-promo-tiktok') {
       var idx = promoEntityIndex(identity, attrs);
@@ -708,6 +772,7 @@
       var identity = {};
       dims.forEach(function (name, idx) { identity[name] = combo[idx]; });
       alignPromoIdentity(identity);
+      alignEfficiencyIdentity(identity);
       var key = dims.map(function (name) { return name + '=' + identity[name]; }).join('|');
       if (seen[key]) return;
       seen[key] = 1;
@@ -720,6 +785,7 @@
           attrs[name] = list[hash(key + '|' + name) % list.length];
         }
       });
+      fillEfficiencyAttrs(identity, attrs);
       fillLinkedAttrs(identity, attrs);
       if (!matchFilters(attrs, applied.filters || {})) return;
       var row = { key: key, dims: identity, attrs: attrs, parts: null };
@@ -730,14 +796,14 @@
         row.bid_strategy = attrs['出价策略'] || '';
         row.bid = row.bid_strategy === '最高价值' ? NaN : +(0.8 + unit(key + '|bid') * 0.7).toFixed(2);
       }
-      if (pageKey === 'report-promo-tiktok' && applied && applied.compare && applied.compare !== 'none') {
+      if ((pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok') && applied && applied.compare && applied.compare !== 'none') {
         var scaled = {};
         Object.keys(row.parts).forEach(function (partKey) {
           var factor = 0.75 + unit(key + '|' + applied.compare + '|' + partKey) * 0.5;
           scaled[partKey] = (Number(row.parts[partKey]) || 0) * factor;
         });
         row.compareParts = scaled;
-        row.compare = derivePromo(scaled);
+        row.compare = pageKey === 'report-efficiency-tiktok' ? deriveEfficiency(scaled) : derivePromo(scaled);
       }
       rows.push(row);
     });
@@ -761,13 +827,32 @@
     });
   }
 
+  function multiValueHit(item, value, attrs) {
+    if (pageKey === 'report-efficiency-tiktok') {
+      var field = item.field;
+      var dims = (applied && applied.dims) || [];
+      if (field === '产品' && dims.indexOf('产品') < 0 && dims.indexOf('优化师') >= 0 && attrs['优化师']) {
+        return value.some(function (name) { return PRODUCT_OPTIMIZER[name] === attrs['优化师']; });
+      }
+      if (field === '平台' && dims.indexOf('平台') < 0 && dims.indexOf('产品') >= 0 && attrs['产品'] && PRODUCT_META[attrs['产品']]) {
+        return value.indexOf(PRODUCT_META[attrs['产品']].platform) >= 0;
+      }
+      if (field === '平台' && dims.indexOf('平台') < 0 && dims.indexOf('优化师') >= 0 && attrs['优化师']) {
+        return PRODUCTS.some(function (prod) {
+          return PRODUCT_OPTIMIZER[prod.name] === attrs['优化师'] && value.indexOf(prod.platform) >= 0;
+        });
+      }
+    }
+    return value.indexOf(attrs[item.field]) >= 0;
+  }
+
   function matchFilters(attrs, filters) {
     var ok = true;
     page.filters.forEach(function (item) {
       if (!ok || item.key === 'date' || item.type === 'compare') return;
       var value = filters[item.key];
       if (item.type === 'multi') {
-        if (value && value.length && value.indexOf(attrs[item.field]) < 0) ok = false;
+        if (value && value.length && !multiValueHit(item, value, attrs)) ok = false;
       } else if (item.type === 'keyword') {
         if (!matchKeyword(item.field, attrs[item.field], value)) ok = false;
       } else if (item.type === 'daterange') {
@@ -867,6 +952,44 @@
     return out;
   }
 
+  function deriveEfficiency(p) {
+    var spend = Math.abs(Number(p.spend) || 0);
+    var adRev0 = Number(p.adRev0) || 0;
+    var payRev0 = Number(p.payRev0) || 0;
+    var adValue = Number(p.adValue) || 0;
+    var payValue = Number(p.payValue) || 0;
+    var revenue = adValue + payValue;
+    var adTotal = Number(p.adTotal) || 0;
+    var expected = Number(p.expected) || 0;
+    var billing = expected ? spend / expected : 0;
+    var credit = (adTotal >= 300 && billing > 1.2) ? Math.max(0, spend - expected) : 0;
+    var creditSpend = spend - credit;
+    var newAd = Math.round(Number(p.newAd) || 0);
+    var spendAd = Math.min(newAd, Math.round(Number(p.spendAd) || 0));
+    return {
+      collect_material_cnt: Math.round(Number(p.collect) || 0),
+      upload_material_cnt: Math.round(Number(p.upload) || 0),
+      new_ad_cnt: newAd,
+      spend_ad_cnt: spendAd,
+      no_spend_ad_cnt: newAd - spendAd,
+      product_cnt: Math.round(Number(p.productCnt) || 0),
+      active_account_cnt: Math.round(Number(p.activeAcc) || 0),
+      spend: Number(p.spend) || 0,
+      ad_revenue_d0: adRev0,
+      ad_revenue_roas_d0: ratioOf(adRev0, spend),
+      purchase_value_d0: payRev0,
+      purchase_roas_d0: ratioOf(payRev0, spend),
+      total_ad_impression_value: adValue,
+      total_purchase_value: payValue,
+      total_revenue: revenue,
+      total_roas: ratioOf(revenue, spend),
+      credit: credit,
+      credit_spend: creditSpend,
+      credit_roas_d0: ratioOf(adRev0 + payRev0, creditSpend),
+      credit_roas: ratioOf(revenue, creditSpend)
+    };
+  }
+
   function sumPartBag(rows, bagKey) {
     var acc = {};
     rows.forEach(function (row) {
@@ -909,11 +1032,30 @@
     return first;
   }
 
+  var MATERIAL_COUNT_KEYS = { collect_material_cnt: 1, upload_material_cnt: 1 };
+
+  function materialCountHidden() {
+    if (pageKey !== 'report-efficiency-tiktok' || !applied) return false;
+    var dims = applied.dims || [];
+    if (dims.indexOf('平台') >= 0 || dims.indexOf('产品') >= 0) return true;
+    var filters = applied.filters || {};
+    var platform = filters.platform;
+    var product = filters.product_name;
+    return !!((platform && platform.length) || (product && product.length));
+  }
+
+  function metricBlank(key) {
+    return !!(key && MATERIAL_COUNT_KEYS[key] && materialCountHidden());
+  }
+
   function aggregate(metric, rows) {
+    if (metricBlank(metric)) return null;
     if (!rows.length) return 0;
-    if (pageKey === 'report-promo-tiktok' && rows[0] && rows[0].parts) {
+    if ((pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok') && rows[0] && rows[0].parts) {
       if (ATTR_METRICS[metric]) return uniformMetric(rows, metric);
-      return derivePromo(sumPartBag(rows, 'parts'))[metric] || 0;
+      var summed = sumPartBag(rows, 'parts');
+      var derived = pageKey === 'report-efficiency-tiktok' ? deriveEfficiency(summed) : derivePromo(summed);
+      return derived[metric] || 0;
     }
     if (BALANCE_METRICS[metric] && dateGrainOn(rows)) {
       return rows.reduce(function (sum, row) { return sum + (Number(row[metric]) || 0); }, 0) / rows.length;
@@ -949,22 +1091,25 @@
     return rows.reduce(function (sum, row) { return sum + (Number(row[metric]) || 0); }, 0);
   }
 
+  function formatPlain(num, digits) {
+    var value = Number(num);
+    var neg = value < 0;
+    var abs = Math.abs(value);
+    var text = digits == null ? String(Math.round(abs)) : abs.toFixed(digits);
+    return neg ? '-' + text : text;
+  }
+
   function formatMetric(key, raw) {
+    if (metricBlank(key)) return ' - ';
     var col = COLUMN_MAP[key];
     if (raw == null || raw === '') return '—';
     if (col && col.kind === 'text') return String(raw);
     var num = Number(raw);
     if (!col || !isFinite(num)) return '—';
-    if (col.kind === 'rate') {
-      return (num * 100).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
-    }
-    if (col.kind === 'money') {
-      var neg = num < 0;
-      var text = Math.abs(num).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-      return neg ? '-' + text : text;
-    }
-    if (col.kind === 'int') return Math.round(num).toLocaleString('zh-CN');
-    return num.toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    if (col.kind === 'rate') return formatPlain(num * 100, 2) + '%';
+    if (col.kind === 'money') return formatPlain(num, 2);
+    if (col.kind === 'int') return formatPlain(num);
+    return formatPlain(num, 2);
   }
 
   function filterNumber(key, raw) {
@@ -995,6 +1140,7 @@
   function passMetricFilters(row) {
     for (var i = 0; i < columns.length; i += 1) {
       var key = columns[i];
+      if (metricBlank(key)) continue;
       var conds = metricConds(key);
       if (!conds.length) continue;
       var num = filterNumber(key, row[key]);
@@ -1006,9 +1152,11 @@
   function sortValue(row, key) {
     if (String(key).indexOf('__delta_') === 0) {
       var metric = key.slice(8);
+      if (metricBlank(metric)) return null;
       var base = row.compare ? row.compare[metric] : null;
       return deltaNumber(row[metric], base);
     }
+    if (metricBlank(key)) return null;
     if (pageKey === 'report-promo-tiktok' && String(key).indexOf('__id_') === 0) return dimIdPart(key.slice(5), row.dims ? row.dims[key.slice(5)] : '');
     if (isSplitDim(key) && row.dims && Object.prototype.hasOwnProperty.call(row.dims, key)) return dimNamePart(key, row.dims[key]);
     if (row.dims && Object.prototype.hasOwnProperty.call(row.dims, key)) return row.dims[key];
@@ -1042,7 +1190,7 @@
   }
 
   function silentSort() {
-    if (pageKey === 'report-promo-tiktok') {
+    if (pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok') {
       var dims = (applied && applied.dims && applied.dims.length) ? applied.dims : (page.defaultDims || []);
       var grains = grainNames();
       for (var i = 0; i < dims.length; i += 1) {
@@ -1331,9 +1479,10 @@
   }
 
   function compareAggregate(metric, rows) {
-    if (!rows.length || !rows[0].compareParts || pageKey !== 'report-promo-tiktok') return null;
-    var derived = derivePromo(sumPartBag(rows, 'compareParts'));
-    return derived[metric];
+    if (!rows.length || !rows[0].compareParts) return null;
+    if (pageKey === 'report-promo-tiktok') return derivePromo(sumPartBag(rows, 'compareParts'))[metric];
+    if (pageKey === 'report-efficiency-tiktok') return deriveEfficiency(sumPartBag(rows, 'compareParts'))[metric];
+    return null;
   }
 
   function deltaNumber(current, base) {
@@ -1345,7 +1494,7 @@
 
   function formatDelta(pct) {
     if (!isFinite(pct)) return '—';
-    var body = Math.abs(pct).toLocaleString('zh-CN', { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + '%';
+    var body = formatPlain(Math.abs(pct), 2) + '%';
     if (pct > 0) return body + ' ↑';
     if (pct < 0) return '-' + body + ' ↓';
     return '0.00%';
@@ -1398,6 +1547,15 @@
   }
 
   function deltaCellHtml(metric, current, base, freezeIndex, labels) {
+    if (metricBlank(metric)) {
+      var blankCls = ['is-num', 'col-change'];
+      var blankFreeze = '';
+      if (freezeIndex >= 0) {
+        blankCls.push('is-freeze');
+        blankFreeze = ' data-freeze="' + freezeIndex + '"';
+      }
+      return '<td class="' + blankCls.join(' ') + '"' + blankFreeze + '> - </td>';
+    }
     var pct = deltaNumber(current, base);
     var cls = ['is-num', 'col-change'];
     var freeze = '';
@@ -1412,6 +1570,15 @@
   }
 
   function cellHtml(key, raw, scale, freezeIndex) {
+    if (metricBlank(key)) {
+      var blankCls = ['is-num'];
+      var blankFreeze = '';
+      if (freezeIndex >= 0) {
+        blankCls.push('is-freeze');
+        blankFreeze = ' data-freeze="' + freezeIndex + '"';
+      }
+      return '<td class="' + blankCls.join(' ') + '"' + blankFreeze + '> - </td>';
+    }
     var textCol = COLUMN_MAP[key] && COLUMN_MAP[key].kind === 'text';
     var cls = textCol ? [] : ['is-num'];
     var styles = [];
@@ -1792,8 +1959,9 @@
     rule.setAttribute('stroke-dasharray', '3 3');
     guide.appendChild(rule);
     lines.forEach(function (line) {
+      if (!isFinite(line.values[index])) return;
       var dot = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
-      var y = plotT + plotH * (1 - (isFinite(line.values[index]) ? line.values[index] : 0) / yMax);
+      var y = plotT + plotH * (1 - line.values[index] / yMax);
       dot.setAttribute('cx', xPos);
       dot.setAttribute('cy', y);
       dot.setAttribute('r', 3.5);
@@ -1936,7 +2104,9 @@
       lines.forEach(function (line) { summaryRows = summaryRows.concat(line.rows); });
       var summary = summaryRows.length ? aggregate(metric, summaryRows) : NaN;
       var deltaHtml = '';
-      if (compareOn() && summaryRows.length) {
+      if (metricBlank(metric)) {
+        if (compareOn()) deltaHtml = '<span class="change-cell"> - </span>';
+      } else if (compareOn() && summaryRows.length) {
         var delta = deltaNumber(summary, compareAggregate(metric, summaryRows));
         deltaHtml = '<span class="' + (isFinite(delta) && delta > 0 ? 'change-cell is-up' : (isFinite(delta) && delta < 0 ? 'change-cell is-down' : 'change-cell')) + '">' + escapeHtml(formatDelta(delta)) + '</span>';
       }
@@ -1976,7 +2146,8 @@
       return top + plotH * (1 - (isFinite(value) ? value : 0) / yMax);
     }
     var paths = lines.map(function (line) {
-      if (line.values.length < 2) return '';
+      if (line.values.length < 2 || metricBlank(metric)) return '';
+      if (!line.values.some(function (value) { return isFinite(value); })) return '';
       var d = line.values.map(function (value, index) {
         return (index === 0 ? 'M' : 'L') + xAt(index).toFixed(1) + ' ' + yAt(value).toFixed(1);
       }).join(' ');

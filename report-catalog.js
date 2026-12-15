@@ -94,6 +94,34 @@
     ]);
   }
 
+  /* 人效报表。优化师是默认维度列，表内左侧冻结，不重复进指标。 */
+  function efficiencyColumns() {
+    var output = '产出指标';
+    var effect = '效果指标';
+    return [
+      col(output, 'collect_material_cnt', '采集素材数', 'int', '统计周期内，通过采集工具成功存储到素材库的素材总数'),
+      col(output, 'upload_material_cnt', '上传素材数', 'int', '统计周期内，通过本地上传成功存储到素材库的素材总数'),
+      col(output, 'new_ad_cnt', '新建广告数', 'int', '广告创建时间落入统计周期内的广告总数'),
+      col(output, 'spend_ad_cnt', '有消耗广告', 'int', '统计周期内创建且消耗 > 0 的广告总数'),
+      col(output, 'no_spend_ad_cnt', '无消耗广告', 'int', '统计周期内创建且消耗 = 0 的广告总数'),
+      col(output, 'product_cnt', '关联产品数', 'int', '统计周期内创建的广告，其账户关联的产品去重统计数'),
+      col(output, 'active_account_cnt', '活跃账户数', 'int', '统计周期内，消耗 > 0 的广告账户数'),
+      col(effect, 'spend', '消耗', 'money', '广告消耗总金额'),
+      col(effect, 'ad_revenue_d0', 'D0 广告收入', 'money', '点击后 24 小时内的广告收入'),
+      col(effect, 'ad_revenue_roas_d0', 'D0 广告ROAS', 'rate', '计算公式：D0 广告收入/消耗'),
+      col(effect, 'purchase_value_d0', 'D0 付费价值', 'money', '点击后 24 小时内所有付费事件的总价值'),
+      col(effect, 'purchase_roas_d0', 'D0 付费ROAS', 'rate', '计算公式：D0 付费价值/消耗'),
+      col(effect, 'total_ad_impression_value', '广告总价值', 'money', '广告展示事件的总价值'),
+      col(effect, 'total_purchase_value', '付费总价值', 'money', '付费操作的总价值'),
+      col(effect, 'total_revenue', '累计总收入', 'money', '计算公式：广告总价值+付费总价值'),
+      col(effect, 'total_roas', '累计总ROAS', 'rate', '计算公式：累计总收入/消耗'),
+      col(effect, 'credit', '激励金', 'money', '当广告展示总数 >= 300 且计费比 > 1.2 时，激励金=消耗-预期消耗'),
+      col(effect, 'credit_spend', '赔付消耗', 'money', '计算公式：消耗-激励金'),
+      col(effect, 'credit_roas_d0', 'D0 赔付ROAS', 'rate', '计算公式：(D0 广告收入+D0 付费价值)/赔付消耗'),
+      col(effect, 'credit_roas', '累计赔付ROAS', 'rate', '计算公式：(广告总价值+付费总价值)/赔付消耗')
+    ];
+  }
+
   function page(title, fileName, dims, defaultDims, filters, defaultFilters, columns, defaultKeys) {
     return {
       title: title,
@@ -162,24 +190,17 @@
     'report-efficiency-tiktok': page(
       'TikTok人效报表',
       '人效报表_TikTok人效报表',
-      ['优化师', '产品', '广告账户'],
-      ['按日', '优化师'],
+      ['平台', '产品', '优化师'],
+      ['优化师'],
       [
-        { key: 'optimizer', label: '优化师', type: 'multi', field: '优化师', source: '优化师' },
-        { key: 'product', label: '产品', type: 'multi', field: '产品', source: '产品' },
-        { key: 'account', label: '广告账户', type: 'multi', field: '广告账户', source: '广告账户' }
+        { key: 'comparison', label: '对比', type: 'compare' },
+        { key: 'platform', label: '平台', type: 'multi', field: '平台', source: '平台' },
+        { key: 'product_name', label: '产品', type: 'multi', field: '产品', source: '产品' },
+        { key: 'optimizer_name', label: '优化师', type: 'multi', field: '优化师', source: '优化师' }
       ],
-      ['optimizer', 'product'],
-      [
-        col('产出', 'spend', '总消耗', 'money'),
-        col('产出', 'revenue', '累计总收入', 'money'),
-        col('产出', 'roas', '累计ROAS', 'decimal', '计算公式：累计总收入/总消耗'),
-        col('产出', 'created', '新建广告数', 'int', '周期内新建的广告数'),
-        col('管理', 'live', '在投广告数', 'int', '周期内处于投放中的广告数'),
-        col('管理', 'accounts', '管理账户数', 'int', '优化师名下有权限的广告账户数'),
-        col('管理', 'activeAcc', '有消耗账户数', 'int', '周期内产生消耗的广告账户数')
-      ],
-      ['spend', 'revenue', 'roas', 'created', 'live']
+      ['platform', 'product_name', 'optimizer_name'],
+      efficiencyColumns(),
+      ['collect_material_cnt', 'upload_material_cnt', 'new_ad_cnt', 'spend_ad_cnt', 'no_spend_ad_cnt', 'product_cnt', 'active_account_cnt', 'spend', 'ad_revenue_roas_d0', 'total_roas', 'credit_roas']
     ),
     'report-grant-tiktok': page(
       'TikTok赠款明细',
@@ -230,5 +251,11 @@
   if (promo) {
     promo.dimensions = ['按日', '按周', '按月', '按年', '平台', '产品', '产品组', '产品类型', '上线时间', '优化师', '广告账户', '推广系列', '广告组', '广告', '地区'];
     promo.defaultDims = ['按日'];
+  }
+  var efficiency = global.ReportCatalog['report-efficiency-tiktok'];
+  if (efficiency && efficiency.filters[0]) efficiency.filters[0].excludeToday = true;
+  if (efficiency) {
+    efficiency.dimensions = ['按日', '按周', '按月', '按年', '平台', '产品', '优化师'];
+    efficiency.defaultDims = ['优化师'];
   }
 })(window);
