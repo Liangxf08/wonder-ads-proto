@@ -94,6 +94,70 @@
     ]);
   }
 
+  /* 素材报表。核心 / 转化 / 广告曝光 / 付费价值与推广报表同口径，另加视频播放。 */
+  function materialColumns() {
+    var core = '核心指标';
+    var video = '视频指标';
+    var conv = '转化指标';
+    var ad = '广告曝光';
+    var pay = '付费价值';
+    return [
+      col(core, 'spend', '消耗', 'money', '广告消耗总金额'),
+      col(core, 'total_revenue', '累计总收入', 'money', '计算公式：广告总价值+付费总价值'),
+      col(core, 'total_roas', '累计总ROAS', 'rate', '计算公式：累计总收入/消耗'),
+      col(core, 'impressions', '展示量', 'int', '广告展示的次数'),
+      col(core, 'clicks', '点击量', 'int', '广告获得的跳转到指定目标页面的点击次数'),
+      col(core, 'ctr', '点击率', 'rate', '计算公式：点击量/展示量'),
+      col(core, 'cpc', '平均点击成本', 'money', '计算公式：消耗/点击量'),
+      col(core, 'cpm', '千次展示成本', 'money', '计算公式：消耗/展示量*1000'),
+      col(video, 'play_count', '播放数', 'int', '视频开始播放的次数'),
+      col(video, 'play_2s', '2s播放数', 'int', '播放达到 2 秒的次数'),
+      col(video, 'play_2s_rate', '2s播放率', 'rate', '计算公式：2s播放数/播放数'),
+      col(video, 'play_6s', '6s播放数', 'int', '播放达到 6 秒的次数'),
+      col(video, 'play_6s_rate', '6s播放率', 'rate', '计算公式：6s播放数/播放数'),
+      col(video, 'play_p25', '25%播放数', 'int', '播放进度达到 25% 的次数'),
+      col(video, 'play_p25_rate', '25%播放率', 'rate', '计算公式：25%播放数/播放数'),
+      col(video, 'play_p50', '50%播放数', 'int', '播放进度达到 50% 的次数'),
+      col(video, 'play_p50_rate', '50%播放率', 'rate', '计算公式：50%播放数/播放数'),
+      col(video, 'play_p75', '75%播放数', 'int', '播放进度达到 75% 的次数'),
+      col(video, 'play_p75_rate', '75%播放率', 'rate', '计算公式：75%播放数/播放数'),
+      col(conv, 'active', '活跃度', 'int', '归因于广告的首次打开次数'),
+      col(conv, 'active_cost', '活跃平均成本', 'money', '计算公式：消耗/活跃度'),
+      col(conv, 'unique_open', '去重打开次数', 'int', '归因于广告的去重非首次打开次数'),
+      col(conv, 'unique_open_cost', '去重打开成本', 'money', '计算公式：消耗/去重打开次数'),
+      col(conv, 'open_rate', '打开率', 'rate', '计算公式：去重打开次数/点击量'),
+      col(conv, 'total_open', '总打开次数', 'int', '归因于广告的非首次打开操作次数'),
+      col(conv, 'open_cost', '单次打开成本', 'money', '计算公式：消耗/总打开次数'),
+      col(ad, 'unique_ad', '去重广告展示数', 'int', '去重广告展示事件次数'),
+      col(ad, 'unique_ad_cost', '去重广告展示成本', 'money', '计算公式：消耗/去重广告展示数'),
+      col(ad, 'ad_rate', '广告展示率', 'rate', '计算公式：去重广告展示数/点击量'),
+      col(ad, 'ad_total', '广告展示总数', 'int', '广告展示事件次数'),
+      col(ad, 'ad_cost', '广告展示成本', 'money', '计算公式：消耗/广告展示总数'),
+      col(ad, 'ad_value', '广告总价值', 'money', '广告展示事件的总价值'),
+      col(ad, 'ad_value_per', '单次广告价值', 'money', '计算公式：广告总价值/广告展示总数'),
+      col(ad, 'ad_roas', '广告 ROAS', 'rate', '计算公式：广告总价值/消耗'),
+      col(ad, 'ad_impr_d0', 'D0 广告展示数', 'int', '点击后 24 小时内发生的广告展示事件总数')
+    ].concat(cohortCols('ad_revenue', '广告收入', ad, 'money', function (day) {
+      return cohortHourTip(day, '的广告收入');
+    })).concat(cohortCols('ad_roas', '广告ROAS', ad, 'rate', function (day) {
+      return '计算公式：D' + day + ' 广告收入/消耗';
+    })).concat([
+      col(pay, 'unique_pay', '去重付费量', 'int', '去重付费操作的次数'),
+      col(pay, 'unique_pay_cost', '去重付费成本', 'money', '计算公式：消耗/去重付费量'),
+      col(pay, 'pay_rate', '付费率', 'rate', '计算公式：去重付费量/点击量'),
+      col(pay, 'pay_count', '付费数', 'int', '付费操作的次数'),
+      col(pay, 'pay_cost', '平均付费成本', 'money', '计算公式：消耗/付费数'),
+      col(pay, 'pay_value', '付费总价值', 'money', '付费操作的总价值'),
+      col(pay, 'pay_value_per', '单次付费价值', 'money', '计算公式：付费总价值/付费数'),
+      col(pay, 'pay_roas', '付费 ROAS', 'rate', '计算公式：付费总价值/消耗'),
+      col(pay, 'pay_count_d0', 'D0 付费量', 'int', '点击后 24 小时内发生的付费事件数量')
+    ]).concat(cohortCols('pay_value', '付费价值', pay, 'money', function (day) {
+      return cohortHourTip(day, '的付费价值');
+    })).concat(cohortCols('pay_roas', '付费ROAS', pay, 'rate', function (day) {
+      return '计算公式：D' + day + ' 付费价值/消耗';
+    }));
+  }
+
   /* 人效报表。优化师是默认维度列，表内左侧冻结，不重复进指标。 */
   function efficiencyColumns() {
     var output = '产出指标';
@@ -163,29 +227,22 @@
     'report-material-tiktok': page(
       'TikTok素材报表',
       '素材报表_TikTok素材报表',
-      ['素材', '素材类型', '产品', '优化师', '广告账户', '国家地区'],
-      ['按日', '素材'],
+      ['平台', '产品', '优化师', '广告账户', '推广系列', '广告组', '广告', '素材'],
+      ['素材'],
       [
-        { key: 'material', label: '素材名称', type: 'keyword', field: '素材', placeholder: '素材名称' },
-        { key: 'product', label: '产品', type: 'multi', field: '产品', source: '产品' },
-        { key: 'optimizer', label: '优化师', type: 'multi', field: '优化师', source: '优化师' },
-        { key: 'account', label: '广告账户', type: 'multi', field: '广告账户', source: '广告账户' },
-        { key: 'mtype', label: '素材类型', type: 'multi', field: '素材类型', source: '素材类型' }
+        { key: 'comparison', label: '对比', type: 'compare' },
+        { key: 'platform', label: '平台', type: 'multi', field: '平台', source: '平台' },
+        { key: 'product_name', label: '产品', type: 'multi', field: '产品', source: '产品' },
+        { key: 'optimizer_name', label: '优化师', type: 'multi', field: '优化师', source: '优化师' },
+        { key: 'advertiser', label: '广告账户', type: 'keyword', field: '广告账户', multiline: true },
+        { key: 'campaign', label: '推广系列', type: 'keyword', field: '推广系列', multiline: true },
+        { key: 'adgroup', label: '广告组', type: 'keyword', field: '广告组', multiline: true },
+        { key: 'ad', label: '广告', type: 'keyword', field: '广告', multiline: true },
+        { key: 'material', label: '素材', type: 'keyword', field: '素材', multiline: true }
       ],
-      ['material', 'product', 'optimizer'],
-      [
-        col('消耗数据', 'spend', '消耗', 'money', '素材关联广告的花费'),
-        col('消耗数据', 'impr', '展示量', 'int'),
-        col('消耗数据', 'click', '点击量', 'int'),
-        col('消耗数据', 'ctr', '点击率', 'rate', '计算公式：点击量/展示量'),
-        col('消耗数据', 'cpm', '千次展示成本', 'money', '计算公式：消耗/展示量×1000'),
-        col('播放转化', 'conv', '转化量', 'int'),
-        col('播放转化', 'cpa', '转化成本', 'money', '计算公式：消耗/转化量'),
-        col('播放转化', 'play3', '3秒播放率', 'rate', '播放满 3 秒的次数/播放次数'),
-        col('播放转化', 'finish', '完播率', 'rate', '完整播放次数/播放次数'),
-        col('播放转化', 'avgplay', '平均播放时长', 'decimal', '单位：秒')
-      ],
-      ['spend', 'impr', 'click', 'ctr', 'conv']
+      ['platform', 'product_name', 'material'],
+      materialColumns(),
+      ['spend', 'total_revenue', 'total_roas', 'impressions', 'clicks', 'ctr', 'cpc', 'cpm', 'play_count', 'play_2s_rate', 'play_6s_rate', 'ad_roas_d0']
     ),
     'report-efficiency-tiktok': page(
       'TikTok人效报表',
@@ -257,5 +314,11 @@
   if (efficiency) {
     efficiency.dimensions = ['按日', '按周', '按月', '按年', '平台', '产品', '优化师'];
     efficiency.defaultDims = ['优化师'];
+  }
+  var material = global.ReportCatalog['report-material-tiktok'];
+  if (material && material.filters[0]) material.filters[0].excludeToday = true;
+  if (material) {
+    material.dimensions = ['按日', '按周', '按月', '按年', '平台', '产品', '优化师', '广告账户', '推广系列', '广告组', '广告', '素材'];
+    material.defaultDims = ['素材'];
   }
 })(window);

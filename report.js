@@ -28,6 +28,7 @@
   var PRODUCT_TYPES = ['分类', '塔防', '益智', '逆袭', '难度', '消除', '找茬', '其他'];
   var PRODUCT_PLATFORMS = ['TikTok Minis', 'Android', 'iOS'];
   var ICON_BASE = /\/share-site\//.test(location.pathname) ? '../素材/平台图标/' : '素材/平台图标/';
+  var MATERIAL_ERROR_SRC = (/\/share-site\//.test(location.pathname) ? '../素材/' : '素材/') + '图片错误.jpg';
   var PLATFORM_ICONS = {
     'TikTok Minis': ICON_BASE + 'TikTok.png',
     Android: ICON_BASE + 'Android.png',
@@ -125,6 +126,53 @@
       NAME_IDS[field][name] = String(base + idx);
     });
   });
+  var MATERIAL_INDEX = {};
+  (function () {
+    var rows = [
+      'HelpWukong_US_hook_01',
+      'HelpWukong_US_hook_02',
+      'TidyHotpot_US_cook_01',
+      'TidyHotpot_US_cook_02',
+      'FoodSort_US_play_01',
+      'FoodSort_US_play_02',
+      'BrainMix_US_story_01',
+      'BrainMix_US_story_02',
+      'LifeStory_AND_care_01',
+      'LifeStory_AND_care_02',
+      'FlowMaster_AND_flow_01',
+      'FlowMaster_AND_flow_02',
+      'WordDig_IOS_word_01',
+      'WordDig_IOS_word_02',
+      'ColorTetris_IOS_block_01',
+      'ColorTetris_IOS_block_02'
+    ];
+    var list = rows.map(function (name, idx) {
+      MATERIAL_INDEX[name] = {
+        id: '771398700643095' + String(3478 + idx),
+        video: true,
+        linked: true,
+        accountIdx: Math.floor(idx / 2)
+      };
+      return name;
+    });
+    if (pageKey === 'report-material-tiktok') {
+      for (var miss = 0; miss < 4; miss += 1) {
+        var missId = '771398700643095' + String(3478 + rows.length + miss);
+        MATERIAL_INDEX[missId] = {
+          id: missId,
+          video: true,
+          linked: false,
+          accountIdx: miss * 2
+        };
+        list.push(missId);
+      }
+    }
+    CATALOGS['素材'] = list;
+    NAME_IDS['素材'] = {};
+    CATALOGS['素材'].forEach(function (name) {
+      NAME_IDS['素材'][name] = MATERIAL_INDEX[name].id;
+    });
+  })();
   function minisRelease(index) {
     var created = new Date(2026, 7, 28);
     created.setDate(created.getDate() - index);
@@ -398,7 +446,7 @@
 
   function dimValueList(name, start, end) {
     var days = eachDay(start, end);
-    var promoDates = pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok';
+    var promoDates = pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok' || pageKey === 'report-material-tiktok';
     if (name === '按日') return days.map(formatDay);
     if (name === '按周') {
       var weeks = [];
@@ -492,6 +540,7 @@
   }
 
   function metricsFromParts(parts) {
+    if (pageKey === 'report-material-tiktok') return deriveMaterial(parts);
     if (pageKey === 'report-promo-tiktok') return derivePromo(parts);
     if (pageKey === 'report-efficiency-tiktok') return deriveEfficiency(parts);
     var impr = parts.impr || 0;
@@ -572,7 +621,7 @@
         expense: signed < 0 ? signed : 0
       };
     }
-    if (pageKey === 'report-promo-tiktok') {
+    if (pageKey === 'report-promo-tiktok' || pageKey === 'report-material-tiktok') {
       var spend = +(20 + u('spend') * 2800).toFixed(2);
       var billed = +(spend * (0.82 + u('bill') * 0.14)).toFixed(2);
       var voucher = +(spend - billed).toFixed(2);
@@ -618,6 +667,29 @@
         promoParts['adRev_' + day] = +(adValue * (0.18 + u('ar' + day) * 0.35) * decay).toFixed(2);
         promoParts['payRev_' + day] = +(payValue * (0.2 + u('pr' + day) * 0.4) * decay).toFixed(2);
       });
+      if (pageKey === 'report-material-tiktok') {
+        var matMeta = MATERIAL_INDEX[row.attrs['素材'] || ''] || {};
+        var play = 0;
+        var play2 = 0;
+        var play6 = 0;
+        var play25 = 0;
+        var play50 = 0;
+        var play75 = 0;
+        if (matMeta.video !== false) {
+          play = Math.round(impr * (0.55 + u('play') * 0.4));
+          play2 = Math.round(play * (0.42 + u('p2') * 0.4));
+          play6 = Math.round(play2 * (0.48 + u('p6') * 0.38));
+          play25 = Math.round(play * (0.5 + u('p25') * 0.32));
+          play50 = Math.round(play25 * (0.52 + u('p50') * 0.3));
+          play75 = Math.round(play50 * (0.48 + u('p75') * 0.32));
+        }
+        promoParts.play = play;
+        promoParts.play2 = play2;
+        promoParts.play6 = play6;
+        promoParts.play25 = play25;
+        promoParts.play50 = play50;
+        promoParts.play75 = play75;
+      }
       return promoParts;
     }
     if (pageKey === 'report-efficiency-tiktok') {
@@ -663,12 +735,20 @@
     media.revenue = +(media.spend * (0.35 + u('roas') * 1.7)).toFixed(2);
     media.d0 = +(media.revenue * (0.25 + u('d0') * 0.45)).toFixed(2);
     media.adshow = Math.round(media.click * (0.4 + u('ad') * 1.4));
-    if (pageKey === 'report-material-tiktok') {
-      media.play3 = 0.18 + u('p3') * 0.62;
-      media.finish = 0.04 + u('fin') * 0.36;
-      media.avgplay = +(1.5 + u('dur') * 18).toFixed(2);
-    }
     return media;
+  }
+
+  function materialAccountIndex(identity) {
+    var name = identity && identity['素材'];
+    var meta = name && MATERIAL_INDEX[name];
+    return meta ? meta.accountIdx : -1;
+  }
+
+  function materialsForAccount(idx) {
+    if (idx < 0) return [];
+    return (CATALOGS['素材'] || []).filter(function (name) {
+      return MATERIAL_INDEX[name] && MATERIAL_INDEX[name].accountIdx === idx;
+    });
   }
 
   function promoEntityIndex(identity, attrs) {
@@ -683,8 +763,9 @@
   }
 
   function alignPromoIdentity(identity) {
-    if (pageKey !== 'report-promo-tiktok') return;
-    var idx = promoEntityIndex(identity, null);
+    if (pageKey !== 'report-promo-tiktok' && pageKey !== 'report-material-tiktok') return;
+    var idx = pageKey === 'report-material-tiktok' ? materialAccountIndex(identity) : -1;
+    if (idx < 0) idx = promoEntityIndex(identity, null);
     if (idx >= 0) {
       ['广告账户', '推广系列', '广告组', '广告'].forEach(function (name) {
         if (identity[name]) identity[name] = CATALOGS[name][idx];
@@ -736,8 +817,9 @@
   }
 
   function fillLinkedAttrs(identity, attrs) {
-    if (pageKey === 'report-promo-tiktok') {
-      var idx = promoEntityIndex(identity, attrs);
+    if (pageKey === 'report-promo-tiktok' || pageKey === 'report-material-tiktok') {
+      var idx = pageKey === 'report-material-tiktok' ? materialAccountIndex(identity) : -1;
+      if (idx < 0) idx = promoEntityIndex(identity, attrs);
       if (idx >= 0) {
         ['广告账户', '推广系列', '广告组', '广告'].forEach(function (name) {
           if (!identity[name]) attrs[name] = CATALOGS[name][idx];
@@ -747,6 +829,15 @@
           if (!identity['产品']) attrs['产品'] = link.product;
           if (!identity['平台']) attrs['平台'] = link.platform;
           if (!identity['优化师']) attrs['优化师'] = link.optimizer;
+        }
+        if (pageKey === 'report-material-tiktok' && !identity['素材']) {
+          var owned = materialsForAccount(idx);
+          if (owned.length) {
+            var seed = ['按日', '按周', '按月', '按年', '广告账户', '推广系列', '广告组', '广告'].map(function (name) {
+              return identity[name] || '';
+            }).join('|');
+            attrs['素材'] = owned[hash(seed || attrs['广告账户'] || '') % owned.length];
+          }
         }
       }
     }
@@ -796,14 +887,16 @@
         row.bid_strategy = attrs['出价策略'] || '';
         row.bid = row.bid_strategy === '最高价值' ? NaN : +(0.8 + unit(key + '|bid') * 0.7).toFixed(2);
       }
-      if ((pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok') && applied && applied.compare && applied.compare !== 'none') {
+      if ((pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok' || pageKey === 'report-material-tiktok') && applied && applied.compare && applied.compare !== 'none') {
         var scaled = {};
         Object.keys(row.parts).forEach(function (partKey) {
           var factor = 0.75 + unit(key + '|' + applied.compare + '|' + partKey) * 0.5;
           scaled[partKey] = (Number(row.parts[partKey]) || 0) * factor;
         });
         row.compareParts = scaled;
-        row.compare = pageKey === 'report-efficiency-tiktok' ? deriveEfficiency(scaled) : derivePromo(scaled);
+        row.compare = pageKey === 'report-efficiency-tiktok'
+          ? deriveEfficiency(scaled)
+          : (pageKey === 'report-material-tiktok' ? deriveMaterial(scaled) : derivePromo(scaled));
       }
       rows.push(row);
     });
@@ -822,8 +915,10 @@
     if (!tokens.length) return true;
     var name = String(attrValue || '').toLowerCase();
     var id = String((NAME_IDS[field] && NAME_IDS[field][attrValue]) || '').toLowerCase();
+    var display = name;
+    if (field === '素材' && MATERIAL_INDEX[attrValue] && MATERIAL_INDEX[attrValue].linked === false) display = '-';
     return tokens.some(function (token) {
-      return name.indexOf(token) >= 0 || (id && id.indexOf(token) >= 0);
+      return display.indexOf(token) >= 0 || (display !== name && name.indexOf(token) >= 0) || (id && id.indexOf(token) >= 0);
     });
   }
 
@@ -952,6 +1047,28 @@
     return out;
   }
 
+  function deriveMaterial(p) {
+    var out = derivePromo(p);
+    var play = Number(p.play) || 0;
+    var play2 = Number(p.play2) || 0;
+    var play6 = Number(p.play6) || 0;
+    var play25 = Number(p.play25) || 0;
+    var play50 = Number(p.play50) || 0;
+    var play75 = Number(p.play75) || 0;
+    out.play_count = Math.round(play);
+    out.play_2s = Math.round(play2);
+    out.play_2s_rate = ratioOf(play2, play);
+    out.play_6s = Math.round(play6);
+    out.play_6s_rate = ratioOf(play6, play);
+    out.play_p25 = Math.round(play25);
+    out.play_p25_rate = ratioOf(play25, play);
+    out.play_p50 = Math.round(play50);
+    out.play_p50_rate = ratioOf(play50, play);
+    out.play_p75 = Math.round(play75);
+    out.play_p75_rate = ratioOf(play75, play);
+    return out;
+  }
+
   function deriveEfficiency(p) {
     var spend = Math.abs(Number(p.spend) || 0);
     var adRev0 = Number(p.adRev0) || 0;
@@ -1051,10 +1168,12 @@
   function aggregate(metric, rows) {
     if (metricBlank(metric)) return null;
     if (!rows.length) return 0;
-    if ((pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok') && rows[0] && rows[0].parts) {
+    if ((pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok' || pageKey === 'report-material-tiktok') && rows[0] && rows[0].parts) {
       if (ATTR_METRICS[metric]) return uniformMetric(rows, metric);
       var summed = sumPartBag(rows, 'parts');
-      var derived = pageKey === 'report-efficiency-tiktok' ? deriveEfficiency(summed) : derivePromo(summed);
+      var derived = pageKey === 'report-efficiency-tiktok'
+        ? deriveEfficiency(summed)
+        : (pageKey === 'report-material-tiktok' ? deriveMaterial(summed) : derivePromo(summed));
       return derived[metric] || 0;
     }
     if (BALANCE_METRICS[metric] && dateGrainOn(rows)) {
@@ -1157,7 +1276,7 @@
       return deltaNumber(row[metric], base);
     }
     if (metricBlank(key)) return null;
-    if (pageKey === 'report-promo-tiktok' && String(key).indexOf('__id_') === 0) return dimIdPart(key.slice(5), row.dims ? row.dims[key.slice(5)] : '');
+    if (String(key).indexOf('__id_') === 0) return dimIdPart(key.slice(5), row.dims ? row.dims[key.slice(5)] : '');
     if (isSplitDim(key) && row.dims && Object.prototype.hasOwnProperty.call(row.dims, key)) return dimNamePart(key, row.dims[key]);
     if (row.dims && Object.prototype.hasOwnProperty.call(row.dims, key)) return row.dims[key];
     return row[key];
@@ -1190,7 +1309,7 @@
   }
 
   function silentSort() {
-    if (pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok') {
+    if (pageKey === 'report-promo-tiktok' || pageKey === 'report-efficiency-tiktok' || pageKey === 'report-material-tiktok') {
       var dims = (applied && applied.dims && applied.dims.length) ? applied.dims : (page.defaultDims || []);
       var grains = grainNames();
       for (var i = 0; i < dims.length; i += 1) {
@@ -1283,6 +1402,7 @@
       var matched = String(text).match(/^(.*)\s+\(([^)]+)\)$/);
       return matched ? matched[1] : text;
     }
+    if (dim === '素材' && MATERIAL_INDEX[text] && MATERIAL_INDEX[text].linked === false) return '-';
     return text;
   }
 
@@ -1294,28 +1414,59 @@
     return dimId(dim, value);
   }
 
+  function splitSpec(name) {
+    if (pageKey === 'report-material-tiktok' && name === '素材') return { name: '素材名称', thumb: '缩略图', id: '素材ID' };
+    if (pageKey !== 'report-promo-tiktok' && pageKey !== 'report-material-tiktok') return null;
+    if (name === '地区' && pageKey !== 'report-promo-tiktok') return null;
+    return SPLIT_DIMS[name] || null;
+  }
+
   function isSplitDim(name) {
-    return pageKey === 'report-promo-tiktok' && !!SPLIT_DIMS[name];
+    return !!splitSpec(name);
+  }
+
+  function summaryNameOnly(name) {
+    return name === '广告账户' || name === '推广系列' || name === '广告组' || name === '广告' || name === '素材';
   }
 
   function expandDimCols(dims) {
     var cols = [];
     dims.forEach(function (name) {
-      var split = isSplitDim(name) ? SPLIT_DIMS[name] : null;
+      var split = splitSpec(name);
       if (!split) {
         cols.push({ key: name, label: name, kind: 'dim', dim: name, part: 'value' });
         return;
       }
+      if (split.thumb) cols.push({ key: '__thumb_' + name, label: split.thumb, kind: 'dim', dim: name, part: 'thumb' });
       cols.push({ key: name, label: split.name, kind: 'dim', dim: name, part: 'name' });
-      cols.push({ key: '__id_' + name, label: split.id, kind: 'dim', dim: name, part: 'id' });
+      if (split.id) cols.push({ key: '__id_' + name, label: split.id, kind: 'dim', dim: name, part: 'id' });
     });
     return cols;
   }
 
   function dimCellText(col, value) {
-    if (!col || col.part === 'id') return dimIdPart(col ? col.dim : '', value);
+    if (!col || col.part === 'thumb') return '';
+    if (col.part === 'id') return dimIdPart(col.dim, value);
     if (col.part === 'name') return dimNamePart(col.dim, value);
     return value || '';
+  }
+
+  var THUMB_PLAY = '<span class="report-thumb__play" aria-hidden="true"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.14v13.72a1 1 0 0 0 1.5.86l11-6.86a1 1 0 0 0 0-1.72l-11-6.86a1 1 0 0 0-1.5.86z"/></svg></span>';
+
+  function materialMissing(name) {
+    var meta = name && MATERIAL_INDEX[name];
+    return !!(meta && meta.linked === false);
+  }
+
+  function materialThumbHtml(name) {
+    if (!name) return '';
+    if (materialMissing(name)) {
+      return '<button class="report-thumb is-error" type="button" data-material-preview="' + escapeHtml(name) + '" aria-label="获取素材失败">' +
+        '<img class="report-thumb__img" src="' + escapeHtml(MATERIAL_ERROR_SRC) + '" alt="">' +
+      '</button>';
+    }
+    return '<button class="report-thumb" type="button" data-material-preview="' + escapeHtml(name) + '" aria-label="预览' + escapeHtml(name) + '">' +
+      '<span class="report-thumb__preview" aria-hidden="true"></span>' + THUMB_PLAY + '</button>';
   }
 
   function formatDimText(name, value) {
@@ -1339,10 +1490,17 @@
     return '<span class="dim-pair"><span class="dim-pair__name">' + escapeHtml(value) + '</span><span class="dim-pair__id">' + escapeHtml(id) + '</span></span>';
   }
 
+  function pivotWidth(tree) {
+    var dims = (applied && applied.dims) || [];
+    if (dims.indexOf('素材') >= 0) return tree ? 300 : 260;
+    return tree ? 240 : 120;
+  }
+
   function colWidth(key, kind, tree) {
     var storeKey = key === '__pivot' ? (tree ? '__pivot' : '__pivot_flat') : key;
     if (widthMap[storeKey]) return widthMap[storeKey];
-    if (key === '__pivot') return tree ? 240 : 120;
+    if (String(key).indexOf('__thumb_') === 0) return 72;
+    if (key === '__pivot') return pivotWidth(tree);
     return kind === 'dim' ? 120 : 112;
   }
 
@@ -1357,7 +1515,8 @@
   function layoutCols(display) {
     var widths = display.map(function (col) { return colWidth(col.key, col.kind, !!col.tree); });
     var floors = display.map(function (col) {
-      if (col.key === '__pivot') return col.tree ? 240 : 120;
+      if (col.part === 'thumb') return 72;
+      if (col.key === '__pivot') return pivotWidth(!!col.tree);
       if (col.kind !== 'dim') return 112;
       return 120;
     });
@@ -1443,7 +1602,10 @@
         if (col.kind === 'delta') cls.push('col-change');
         if (idx <= layout.freezeEnd) cls.push('is-freeze');
         var freeze = idx <= layout.freezeEnd ? ' data-freeze="' + idx + '"' : '';
-        return '<th class="' + cls.join(' ') + '"' + freeze + '>' + thSort(col.label, col.sortKey || col.key) + '</th>';
+        var headLabel = col.part === 'thumb'
+          ? '<span class="th-sort"><span class="th-sort__label">' + escapeHtml(col.label) + '</span></span>'
+          : thSort(col.label, col.sortKey || col.key);
+        return '<th class="' + cls.join(' ') + '"' + freeze + '>' + headLabel + '</th>';
       }).join('') + '</tr>' +
       '<tr class="metric-tool-row">' + display.map(function (col, idx) {
         var cls = ['metric-tool-cell'];
@@ -1480,6 +1642,7 @@
 
   function compareAggregate(metric, rows) {
     if (!rows.length || !rows[0].compareParts) return null;
+    if (pageKey === 'report-material-tiktok') return deriveMaterial(sumPartBag(rows, 'compareParts'))[metric];
     if (pageKey === 'report-promo-tiktok') return derivePromo(sumPartBag(rows, 'compareParts'))[metric];
     if (pageKey === 'report-efficiency-tiktok') return deriveEfficiency(sumPartBag(rows, 'compareParts'))[metric];
     return null;
@@ -1624,8 +1787,12 @@
       return '<tr>' + display.map(function (col, idx) {
         var freezeIndex = idx <= layoutPreview.freezeEnd ? idx : -1;
         if (col.kind === 'dim') {
-          var dimCls = freezeIndex >= 0 ? ' class="is-freeze"' : '';
           var dimAttr = freezeIndex >= 0 ? ' data-freeze="' + freezeIndex + '"' : '';
+          if (col.part === 'thumb') {
+            var thumbCls = 'dim-thumb' + (freezeIndex >= 0 ? ' is-freeze' : '');
+            return '<td class="' + thumbCls + '"' + dimAttr + '>' + materialThumbHtml(row.dims[col.dim] || '') + '</td>';
+          }
+          var dimCls = freezeIndex >= 0 ? ' class="is-freeze"' : '';
           var dimText = dimCellText(col, row.dims[col.dim] || '');
           var dimInner = col.part === 'value' ? formatDimHtml(col.dim, row.dims[col.dim] || '') : escapeHtml(dimText);
           return '<td' + dimCls + dimAttr + ' title="' + escapeHtml(dimText) + '">' + dimInner + '</td>';
@@ -1636,13 +1803,19 @@
       }).join('') + '</tr>';
     }).join('');
     var foot = '';
+    var totalPlaced = false;
     if (rows.length) {
       foot = '<tr>' + display.map(function (col, idx) {
         var freezeIndex = idx <= layoutPreview.freezeEnd ? idx : -1;
         var freezeCls = freezeIndex >= 0 ? ' is-freeze' : '';
         var freezeAttr = freezeIndex >= 0 ? ' data-freeze="' + freezeIndex + '"' : '';
         if (col.kind === 'dim') {
-          return '<td class="' + freezeCls.trim() + '"' + freezeAttr + '>' + (idx === 0 ? '合计' : '') + '</td>';
+          var totalText = '';
+          if (!totalPlaced && col.part !== 'thumb') {
+            totalText = '合计';
+            totalPlaced = true;
+          }
+          return '<td class="' + freezeCls.trim() + '"' + freezeAttr + '>' + totalText + '</td>';
         }
         var metric = col.kind === 'delta' ? col.metric : col.key;
         return valueCell(col, aggregate(metric, rows), compareAggregate(metric, rows), null, freezeIndex, totalLabels);
@@ -1720,11 +1893,15 @@
     sortSpecs.forEach(function (spec) {
       if (spec && dims.indexOf(spec.key) >= 0) dimSortKey = spec.key;
     });
-    var pivotLabel = dims.map(function (name) { return isSplitDim(name) ? SPLIT_DIMS[name].name : name; }).join(' / ');
+    var pivotLabel = dims.map(function (name) {
+      var spec = splitSpec(name);
+      return spec ? spec.name : name;
+    }).join(' / ');
     var pivotCols = [{ key: '__pivot', label: pivotLabel, kind: 'dim', sortKey: dimSortKey, tree: tree }];
     dims.forEach(function (name) {
-      if (!isSplitDim(name)) return;
-      pivotCols.push({ key: '__id_' + name, label: SPLIT_DIMS[name].id, kind: 'dim', dim: name, part: 'id' });
+      var spec = splitSpec(name);
+      if (!spec || !spec.id || summaryNameOnly(name)) return;
+      pivotCols.push({ key: '__id_' + name, label: spec.id, kind: 'dim', dim: name, part: 'id' });
     });
     var display = withDeltaCols(pivotCols);
     var scaleRows = [];
@@ -2038,7 +2215,7 @@
       ordered.forEach(function (name) {
         series.push({
           key: name,
-          name: isSplitDim(other) ? dimNamePart(other, name) : formatDimText(other, name),
+          name: (summaryNameOnly(other) || isSplitDim(other)) ? dimNamePart(other, name) : formatDimText(other, name),
           platform: seriesPlatform(other, name),
           hidden: false
         });
@@ -2233,9 +2410,43 @@
     tip.style.top = top + 'px';
   }
 
+  function hideMaterialPreview() {
+    var pop = $('materialPreview');
+    if (!pop) return;
+    pop.hidden = true;
+    pop.setAttribute('aria-hidden', 'true');
+  }
+
+  function showMaterialPreview(name, anchor) {
+    var pop = $('materialPreview');
+    if (!pop || !anchor || !name) return;
+    var missing = materialMissing(name);
+    var media = $('materialPreviewMedia');
+    if (media) {
+      media.classList.toggle('is-error', missing);
+      media.innerHTML = missing
+        ? '<img src="' + escapeHtml(MATERIAL_ERROR_SRC) + '" alt="">'
+        : THUMB_PLAY;
+    }
+    pop.hidden = false;
+    pop.setAttribute('aria-hidden', 'false');
+    var rect = anchor.getBoundingClientRect();
+    var popW = 280;
+    var popH = pop.offsetHeight || 520;
+    var left = rect.right + 12;
+    var top = rect.top;
+    if (left + popW > window.innerWidth - 16) left = rect.left - popW - 12;
+    if (top + popH > window.innerHeight - 16) top = window.innerHeight - popH - 16;
+    if (top < 16) top = 16;
+    if (left < 16) left = 16;
+    pop.style.left = left + 'px';
+    pop.style.top = top + 'px';
+  }
+
   function render() {
     closeMetricPop();
     hideCompareTip();
+    hideMaterialPreview();
     syncView();
     if (viewMode === 'chart') renderChart();
     else if (viewMode === 'pivot') renderPivot();
@@ -3018,14 +3229,21 @@
     var dims = applied.dims.length ? applied.dims : ['按日'];
     var rows = queryRows();
     var headers = [];
-    expandDimCols(dims).forEach(function (col) { headers.push(col.label); });
+    expandDimCols(dims).forEach(function (col) {
+      if (col.part === 'thumb') return;
+      headers.push(col.label);
+    });
     columns.forEach(function (key) {
       headers.push(COLUMN_MAP[key].name);
       if (compareOn()) headers.push('% 变化');
     });
     var lines = [headers.map(function (name) { return '"' + String(name).replace(/"/g, '""') + '"'; }).join(',')];
     rows.forEach(function (row) {
-      var cells = expandDimCols(dims).map(function (col) { return dimCellText(col, row.dims[col.dim] || ''); });
+      var cells = [];
+      expandDimCols(dims).forEach(function (col) {
+        if (col.part === 'thumb') return;
+        cells.push(dimCellText(col, row.dims[col.dim] || ''));
+      });
       columns.forEach(function (key) {
         cells.push(formatMetric(key, row[key]));
         if (compareOn()) cells.push(formatDelta(deltaNumber(row[key], row.compare ? row.compare[key] : null)));
@@ -3149,7 +3367,8 @@
       '<div class="metric-pop metric-color" id="metricColorPop" hidden><button type="button" class="metric-color__none" data-heat="">无热图</button><div class="metric-color__grid">' +
         HEAT_COLORS.map(function (item) { return '<button class="metric-color__swatch" type="button" data-heat="' + item.id + '" style="--heat-color:var(' + item.token + ')" aria-label="' + item.name + '"></button>'; }).join('') +
       '</div></div>' +
-      '<div class="chart-tip" id="chartTip" hidden></div>');
+      '<div class="chart-tip" id="chartTip" hidden></div>' +
+      '<div class="report-preview" id="materialPreview" hidden aria-hidden="true"><div class="report-preview__media" id="materialPreviewMedia"></div></div>');
   }
 
   function bindFilters() {
@@ -3398,6 +3617,10 @@
       renderPivot();
     });
     $('dataTable').addEventListener('mouseover', function (e) {
+      var thumb = e.target.closest('[data-material-preview]');
+      if (thumb && $('dataTable').contains(thumb)) {
+        if (!(e.relatedTarget && thumb.contains(e.relatedTarget))) showMaterialPreview(thumb.getAttribute('data-material-preview'), thumb);
+      }
       var cell = e.target.closest('[data-compare-tip]');
       if (!cell || !$('dataTable').contains(cell)) return;
       if (e.relatedTarget && cell.contains(e.relatedTarget)) return;
@@ -3408,11 +3631,15 @@
       }
     });
     $('dataTable').addEventListener('mouseout', function (e) {
+      var thumb = e.target.closest('[data-material-preview]');
+      if (thumb && !(e.relatedTarget && thumb.contains(e.relatedTarget))) hideMaterialPreview();
       var cell = e.target.closest('[data-compare-tip]');
       if (!cell) return;
       if (e.relatedTarget && cell.contains(e.relatedTarget)) return;
       hideCompareTip();
     });
+    var tableWrap = document.querySelector('#tableShell .table-wrap');
+    if (tableWrap) tableWrap.addEventListener('scroll', hideMaterialPreview);
     $('metricFilterOk').addEventListener('click', function () {
       var raw = ($('metricFilterValue').value || '').trim();
       if (raw === '' || !isFinite(Number(raw))) {
