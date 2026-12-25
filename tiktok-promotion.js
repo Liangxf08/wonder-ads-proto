@@ -189,6 +189,14 @@
     ]
   };
   var ENTITY_TABS = ['campaign', 'adgroup', 'ad'];
+  var CURRENT_OPERATOR = '用户A';
+  var OPS_COL_WIDTH = 80;
+  var LOG_TYPES = {
+    account: ['修改投放状态'],
+    campaign: ['开启', '暂停', '删除', '修改预算'],
+    adgroup: ['开启', '暂停', '删除', '修改预算', '修改出价'],
+    ad: ['开启', '暂停', '删除']
+  };
 
   function metricCol(key, name, group, kind, width, tipOrExtra) {
     var tip = '';
@@ -594,6 +602,237 @@
     return rows;
   }
 
+  function logTypesForTab(tab) {
+    return (LOG_TYPES[tab || currentTab] || []).slice();
+  }
+
+  function entitySwitchLabel(row) {
+    if (!row) return '开启';
+    if (row.effective_status === '已暂停') return '暂停';
+    if (row.effective_status === '已删除') return '删除';
+    return '开启';
+  }
+
+  function pushOpLog(row, type, content) {
+    if (!row) return;
+    if (!row.opLogs) row.opLogs = [];
+    row.opLogs.unshift({
+      time: formatDateTime(new Date()),
+      operator: CURRENT_OPERATOR,
+      type: type,
+      content: content
+    });
+  }
+
+  function seedOpLogs(tab, row, index) {
+    var logs = [];
+    var hour = 9 + (index % 8);
+    function stamp(offset) {
+      var d = new Date();
+      d.setHours(hour, (index * 7 + offset * 11) % 60, (index * 13 + offset * 5) % 60, 0);
+      d.setDate(d.getDate() - ((index + offset) % 7));
+      return formatDateTime(d);
+    }
+    function add(offset, type, content, operator) {
+      logs.push({
+        time: stamp(offset),
+        operator: operator || ('用户' + String.fromCharCode(65 + ((index + offset) % 6))),
+        type: type,
+        content: content
+      });
+    }
+    if (tab === 'account') {
+      add(0, '修改投放状态', '启用 → 禁用');
+      add(1, '修改投放状态', '禁用 → 启用', '用户B');
+      return logs;
+    }
+    add(0, '暂停', '开启 → 暂停');
+    add(1, '开启', '暂停 → 开启', '用户B');
+    if (index % 3 === 0) add(2, '删除', '开启 → 删除', '用户C');
+    else add(2, '删除', '暂停 → 删除', '用户C');
+    if (tab === 'campaign' || tab === 'adgroup') {
+      add(3, '修改预算', '100.00 → 2000.00', '用户A');
+    }
+    if (tab === 'adgroup') {
+      add(4, '修改出价', '1.00 → 1.20', '用户B');
+    }
+    return logs;
+  }
+
+  function findLogRow(rowId) {
+    var found = null;
+    rows.some(function (item) {
+      if (item.id !== rowId) return false;
+      found = item;
+      return true;
+    });
+    return found;
+  }
+
+  function logDateKey(time) {
+    return String(time || '').slice(0, 10);
+  }
+
+  function filteredOpLogs() {
+    var row = findLogRow(logDrawerState.rowId);
+    var list = row && row.opLogs ? row.opLogs.slice() : [];
+    list.sort(function (a, b) {
+      return String(b.time).localeCompare(String(a.time));
+    });
+    if (logDrawerState.appliedStart && logDrawerState.appliedEnd) {
+      var startKey = formatDate(logDrawerState.appliedStart);
+      var endKey = formatDate(logDrawerState.appliedEnd);
+      list = list.filter(function (log) {
+        var key = logDateKey(log.time);
+        return key >= startKey && key <= endKey;
+      });
+    }
+    if (logDrawerState.appliedType) {
+      list = list.filter(function (log) {
+        return log.type === logDrawerState.appliedType;
+      });
+    }
+    return list;
+  }
+
+  function logTargetName(row, tab) {
+    if (!row) return '';
+    if (tab === 'account') return row.advertiser_name || '';
+    if (tab === 'campaign') return row.campaign_name || '';
+    if (tab === 'adgroup') return row.adgroup_name || '';
+    return row.ad_name || '';
+  }
+
+  function applyLogLast7() {
+    var range = last7Range();
+    if (logDateApi && typeof logDateApi.setRange === 'function') {
+      logDateApi.setRange(range[0], range[1], 'last7');
+    }
+    logDrawerState.draftStart = logDateApi ? logDateApi.getStart() : range[0];
+    logDrawerState.draftEnd = logDateApi ? logDateApi.getEnd() : range[1];
+    var wrap = $('logDateWrap');
+    if (wrap) wrap.classList.add('has-value');
+  }
+
+  function clearLogDate() {
+    if (logDateApi && typeof logDateApi.clear === 'function') logDateApi.clear(true);
+    logDrawerState.draftStart = null;
+    logDrawerState.draftEnd = null;
+    var label = $('logDateLabel');
+    if (label) label.innerHTML = '操作时间：<span class="muted">请选择</span>';
+    var wrap = $('logDateWrap');
+    if (wrap) wrap.classList.remove('has-value');
+  }
+
+  function renderLogTypePanel() {
+    var panel = $('logTypePanel');
+    if (!panel) return;
+    panel.innerHTML = logTypesForTab(logDrawerState.tab || currentTab).map(function (type) {
+      return '<button class="single-option" type="button" data-value="' + escapeHtml(type) + '">' + escapeHtml(type) + '</button>';
+    }).join('');
+    if (logTypeSelect && logTypeSelect.syncLabel) logTypeSelect.syncLabel(logDrawerState.draftType || '');
+  }
+
+  function renderLogDrawer() {
+    var body = $('logDrawerBody');
+    var pager = $('logPagination');
+    if (!body) return;
+    var logs = filteredOpLogs();
+    if (!logs.length) {
+      body.innerHTML = '<div class="log-table__empty">暂无日志</div>';
+      if (pager) {
+        pager.hidden = true;
+        pager.innerHTML = '';
+      }
+      return;
+    }
+    var total = logs.length;
+    var totalPages = Math.max(1, Math.ceil(total / logDrawerState.pageSize) || 1);
+    if (logDrawerState.page > totalPages) logDrawerState.page = totalPages;
+    var start = (logDrawerState.page - 1) * logDrawerState.pageSize;
+    var pageLogs = logs.slice(start, start + logDrawerState.pageSize);
+    body.innerHTML =
+      '<div class="log-table-shell"><table class="log-table">' +
+        '<colgroup><col class="log-col-time" /><col class="log-col-operator" /><col class="log-col-type" /><col class="log-col-content" /></colgroup>' +
+        '<thead><tr><th>操作时间</th><th>操作人</th><th>操作类型</th><th>操作内容</th></tr></thead>' +
+        '<tbody>' +
+        pageLogs.map(function (log) {
+          return '<tr>' +
+            '<td>' + escapeHtml(log.time) + '</td>' +
+            '<td>' + escapeHtml(log.operator) + '</td>' +
+            '<td>' + escapeHtml(log.type) + '</td>' +
+            '<td class="log-table__value">' + escapeHtml(log.content) + '</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table></div>';
+    if (pager) {
+      pager.hidden = false;
+      UI.renderPagination({
+        containerId: 'logPagination',
+        total: total,
+        page: logDrawerState.page,
+        pageSize: logDrawerState.pageSize
+      });
+      if (!logDrawerState.paginationBound) {
+        logDrawerState.paginationBound = true;
+        UI.bindPagination({
+          containerId: 'logPagination',
+          getPage: function () { return logDrawerState.page; },
+          getPageSize: function () { return logDrawerState.pageSize; },
+          getTotal: function () { return filteredOpLogs().length; },
+          onPageChange: function (p) {
+            logDrawerState.page = p;
+            renderLogDrawer();
+          },
+          onPageSizeChange: function (size) {
+            logDrawerState.pageSize = size;
+            logDrawerState.page = 1;
+            renderLogDrawer();
+          }
+        });
+      }
+    }
+  }
+
+  function applyLogQuery() {
+    logDrawerState.appliedStart = logDrawerState.draftStart;
+    logDrawerState.appliedEnd = logDrawerState.draftEnd;
+    logDrawerState.appliedType = logDrawerState.draftType || '';
+    logDrawerState.page = 1;
+    renderLogDrawer();
+  }
+
+  function resetLogFilters() {
+    applyLogLast7();
+    logDrawerState.draftType = '';
+    if (logTypeSelect && logTypeSelect.syncLabel) logTypeSelect.syncLabel('');
+    applyLogQuery();
+  }
+
+  function openLogDrawer(row) {
+    if (!row) return;
+    logDrawerState.rowId = row.id;
+    logDrawerState.tab = currentTab;
+    logDrawerState.draftType = '';
+    logDrawerState.appliedType = '';
+    logDrawerState.page = 1;
+    logDrawerState.pageSize = UI.cachedPageSize();
+    applyLogLast7();
+    logDrawerState.appliedStart = logDrawerState.draftStart;
+    logDrawerState.appliedEnd = logDrawerState.draftEnd;
+    var name = logTargetName(row, currentTab);
+    if ($('logDrawerTitle')) $('logDrawerTitle').textContent = name ? ('日志 · ' + name) : '日志';
+    renderLogTypePanel();
+    renderLogDrawer();
+    if (UI.closePanels) UI.closePanels();
+    UI.openDrawer('logDrawer');
+  }
+
+  function closeLogDrawer() {
+    UI.closeDrawer('logDrawer');
+    logDrawerState.rowId = '';
+  }
+
   function emptyDraft() {
     return {
       platform: [],
@@ -636,8 +875,12 @@
 
   function createTabState(tab) {
     var cols = defaultColumns(tab);
+    var tabRows = buildRows(tab);
+    tabRows.forEach(function (row, index) {
+      row.opLogs = seedOpLogs(tab, row, index);
+    });
     return {
-      rows: buildRows(tab),
+      rows: tabRows,
       draft: emptyDraft(),
       applied: emptyDraft(),
       appliedAccount: '',
@@ -741,6 +984,21 @@
     { id: 'deep', token: '--color-success-6', name: '深绿' }
   ];
   var batchStatusValue = '启用';
+  var logDrawerState = {
+    rowId: '',
+    tab: '',
+    draftStart: null,
+    draftEnd: null,
+    draftType: '',
+    appliedStart: null,
+    appliedEnd: null,
+    appliedType: '',
+    page: 1,
+    pageSize: UI.cachedPageSize(),
+    paginationBound: false
+  };
+  var logDateApi = null;
+  var logTypeSelect = null;
 
   var dateApi = null;
   var releaseDateApi = null;
@@ -1288,6 +1546,15 @@
     ids.forEach(function (id) { idMap[id] = true; });
     rows.forEach(function (row) {
       if (!idMap[row.id]) return;
+      var prev = row.effective_status;
+      if (prev === status) return;
+      if (status === '已暂停' && (prev === '投放中' || prev === '部分投放')) {
+        pushOpLog(row, '暂停', '开启 → 暂停');
+      } else if (status === '投放中' && prev === '已暂停') {
+        pushOpLog(row, '开启', '暂停 → 开启');
+      } else if (status === '已删除' && prev !== '已删除') {
+        pushOpLog(row, '删除', entitySwitchLabel(row) + ' → 删除');
+      }
       row.effective_status = status;
       var sw = switchStateFromStatus(status);
       row.operation_status = sw.on ? '开' : '关';
@@ -1484,7 +1751,7 @@
     var headRows = table.querySelectorAll('thead tr');
     var bodyRows = table.querySelectorAll('tbody tr, tfoot tr');
     var left = 0;
-    var count = Math.min(frozenCount + 1, cols.length);
+    var count = Math.min(frozenCount + 2, cols.length);
     Array.prototype.forEach.call(cols, function (col, index) {
       var frozen = index < count;
       var width = parseFloat(col.style.width) || parseFloat(col.getAttribute('data-col-width')) || 0;
@@ -1515,14 +1782,54 @@
     if (page > totalPages) page = totalPages;
     var pageRows = list.slice((page - 1) * pageSize, page * pageSize);
     var cols = visibleColumns();
+    var freezeAt = Math.min(Math.max(frozenCount, 0), cols.length);
+    var frozenCols = cols.slice(0, freezeAt);
+    var restCols = cols.slice(freezeAt);
     var metricKeys = cols.filter(isNumericMetric).map(function (col) { return col.key; });
     var heatScale = buildHeatScale(metricKeys, list, scale);
 
+    function colgroupHtml(listCols) {
+      return listCols.map(function (col) {
+        return '<col data-col-width="' + col.width + '" />';
+      }).join('');
+    }
+
+    function headCellHtml(col, frozen) {
+      var cls = [];
+      if (isNumericMetric(col)) cls.push('num');
+      if (frozen) cls.push('is-freeze');
+      if (!isNumericMetric(col)) {
+        return '<th class="' + cls.join(' ') + '">' + escapeHtml(colLabel(col)) + '</th>';
+      }
+      return '<th class="' + cls.join(' ') + '"><div class="th-sort th-sort--num" data-key="' + col.key + '">' +
+        '<span>' + escapeHtml(colLabel(col)) + '</span>' + UI.TH_SORT_ICONS_HTML +
+      '</div></th>';
+    }
+
+    function toolCellHtml(col, frozen) {
+      var cls = ['metric-tool-cell'];
+      if (frozen) cls.push('is-freeze');
+      var inner = isNumericMetric(col) ? metricToolsHtml(col.key) : '';
+      return '<td class="' + cls.join(' ') + '">' + inner + '</td>';
+    }
+
+    function bodyCellHtml(row, col, frozen) {
+      var cls = [];
+      var heat = '';
+      if (frozen) cls.push('is-freeze');
+      if (isNumericMetric(col)) {
+        cls.push('num');
+        heat = metricHeatAttr(col.key, metricNumber(row, col.key, scale), heatScale);
+        if (heat) cls.push('metric-heat');
+      }
+      return '<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + heat + '>' + cellHtml(row, col, scale) + '</td>';
+    }
+
     $('tableColgroup').innerHTML =
       '<col class="col-check" data-col-width="48" />' +
-      cols.map(function (col) {
-      return '<col data-col-width="' + col.width + '" />';
-    }).join('');
+      colgroupHtml(frozenCols) +
+      '<col class="col-ops" data-col-width="' + OPS_COL_WIDTH + '" />' +
+      colgroupHtml(restCols);
 
     var pageAllChecked = pageRows.length > 0 && pageRows.every(function (row) { return selectedIds[row.id]; });
     var pageSome = pageRows.some(function (row) { return selectedIds[row.id]; });
@@ -1531,27 +1838,18 @@
       '<tr>' +
       '<th class="col-check is-freeze"><label class="cell-check"><input type="checkbox" id="checkAll"' +
       (pageAllChecked ? ' checked' : '') + ' aria-label="全选" /></label></th>' +
-      cols.map(function (col, index) {
-        var cls = [];
-        if (isNumericMetric(col)) cls.push('num');
-        if (index < frozenCount) cls.push('is-freeze');
-        if (!isNumericMetric(col)) {
-          return '<th class="' + cls.join(' ') + '">' + escapeHtml(colLabel(col)) + '</th>';
-        }
-        return '<th class="' + cls.join(' ') + '"><div class="th-sort th-sort--num" data-key="' + col.key + '">' +
-          '<span>' + escapeHtml(colLabel(col)) + '</span>' + UI.TH_SORT_ICONS_HTML +
-        '</div></th>';
-      }).join('') + '</tr>';
+      frozenCols.map(function (col) { return headCellHtml(col, true); }).join('') +
+      '<th class="col-ops is-freeze">操作</th>' +
+      restCols.map(function (col) { return headCellHtml(col, false); }).join('') +
+      '</tr>';
 
     var toolRow =
       '<tr class="metric-tool-row">' +
       '<td class="col-check is-freeze metric-tool-cell"></td>' +
-      cols.map(function (col, index) {
-        var cls = ['metric-tool-cell'];
-        if (index < frozenCount) cls.push('is-freeze');
-        var inner = isNumericMetric(col) ? metricToolsHtml(col.key) : '';
-        return '<td class="' + cls.join(' ') + '">' + inner + '</td>';
-      }).join('') + '</tr>';
+      frozenCols.map(function (col) { return toolCellHtml(col, true); }).join('') +
+      '<td class="col-ops is-freeze metric-tool-cell"></td>' +
+      restCols.map(function (col) { return toolCellHtml(col, false); }).join('') +
+      '</tr>';
 
     $('tableHead').innerHTML = headRow + toolRow;
 
@@ -1562,17 +1860,10 @@
       return '<tr data-id="' + escapeHtml(row.id) + '">' +
         '<td class="col-check is-freeze"><label class="cell-check"><input type="checkbox" data-row-check="' + escapeHtml(row.id) + '"' +
         (selectedIds[row.id] ? ' checked' : '') + ' aria-label="选择" /></label></td>' +
-        cols.map(function (col, index) {
-        var cls = [];
-          var heat = '';
-        if (index < frozenCount) cls.push('is-freeze');
-          if (isNumericMetric(col)) {
-            cls.push('num');
-            heat = metricHeatAttr(col.key, metricNumber(row, col.key, scale), heatScale);
-            if (heat) cls.push('metric-heat');
-          }
-          return '<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + heat + '>' + cellHtml(row, col, scale) + '</td>';
-      }).join('') + '</tr>';
+        frozenCols.map(function (col) { return bodyCellHtml(row, col, true); }).join('') +
+        '<td class="col-ops is-freeze"><button class="link" type="button" data-row-log="' + escapeHtml(row.id) + '">日志</button></td>' +
+        restCols.map(function (col) { return bodyCellHtml(row, col, false); }).join('') +
+        '</tr>';
     }).join('');
 
     var foot = $('tableFoot');
@@ -1581,10 +1872,10 @@
     } else {
       var sums = summedMetrics(list, scale);
       var labelPlaced = false;
-      foot.innerHTML = '<tr><td class="col-check is-freeze"></td>' + cols.map(function (col, index) {
+      function footCellHtml(col, frozen) {
         var cls = [];
         var text = '';
-        if (index < frozenCount) cls.push('is-freeze');
+        if (frozen) cls.push('is-freeze');
         if (!isNumericMetric(col)) {
           if (!labelPlaced) {
             text = '合计';
@@ -1595,7 +1886,12 @@
           text = formatByKind(summaryNumber(sums, col.key), col.kind);
         }
         return '<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + escapeHtml(text) + '</td>';
-      }).join('') + '</tr>';
+      }
+      foot.innerHTML = '<tr><td class="col-check is-freeze"></td>' +
+        frozenCols.map(function (col) { return footCellHtml(col, true); }).join('') +
+        '<td class="col-ops is-freeze"></td>' +
+        restCols.map(function (col) { return footCellHtml(col, false); }).join('') +
+        '</tr>';
     }
 
     $('emptyTip').hidden = list.length > 0;
@@ -1751,6 +2047,7 @@
     closeCellEditPop();
     hideOpFloatTip();
     closePresetMenu();
+    if ($('logDrawer') && $('logDrawer').classList.contains('is-open')) closeLogDrawer();
     saveCurrentTabState();
     currentTab = tab;
     document.querySelectorAll('#promoTabs [data-promo-tab]').forEach(function (btn) {
@@ -3621,7 +3918,12 @@
         input.focus();
         return;
       }
-      row.roas_bid = Math.round(roasNum * 100) / 100;
+      var nextRoas = Math.round(roasNum * 100) / 100;
+      var prevRoas = Math.round((Number(row.roas_bid) || 0) * 100) / 100;
+      if (nextRoas !== prevRoas) {
+        pushOpLog(row, '修改出价', formatNumber(prevRoas, 2) + ' → ' + formatNumber(nextRoas, 2));
+      }
+      row.roas_bid = nextRoas;
       row.deep_bid_type = '目标ROAS';
     } else if (field === 'budget') {
       var num = Number(raw);
@@ -3630,8 +3932,13 @@
         input.focus();
         return;
       }
+      var nextBudget = Math.round(num * 100) / 100;
+      var prevBudget = Math.round((Number(row.budget) || 0) * 100) / 100;
+      if (nextBudget !== prevBudget) {
+        pushOpLog(row, '修改预算', formatNumber(prevBudget, 2) + ' → ' + formatNumber(nextBudget, 2));
+      }
       if (row.budget_mode === '不限') row.budget_mode = '日预算';
-      row.budget = Math.round(num * 100) / 100;
+      row.budget = nextBudget;
     }
     closeCellEditPop();
     renderTable();
@@ -3691,6 +3998,13 @@
     var copyBtn = e.target.closest('[data-copy]');
     if (copyBtn) {
       UI.copyText(copyBtn.getAttribute('data-copy'));
+      return;
+    }
+    var logBtn = e.target.closest('[data-row-log]');
+    if (logBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      openLogDrawer(findRowById(logBtn.getAttribute('data-row-log')));
       return;
     }
     var switchBtn = e.target.closest('[data-row-switch]');
@@ -4199,6 +4513,7 @@
         if (next === Math.round((Number(snap.budget) || 0) * 100) / 100) return;
         var target = rows.find(function (row) { return row.id === snap.id; });
         if (!target) return;
+        pushOpLog(target, '修改预算', formatBudgetMoney(snap.budget) + ' → ' + formatBudgetMoney(next));
         target.budget = next;
         appliedCount += 1;
       });
@@ -4503,6 +4818,7 @@
         if (next === Math.round((Number(snap.roas_bid) || 0) * 100) / 100) return;
         var target = rows.find(function (row) { return row.id === snap.id; });
         if (!target) return;
+        pushOpLog(target, '修改出价', formatNumber(snap.roas_bid, 2) + ' → ' + formatNumber(next, 2));
         target.roas_bid = next;
         target.deep_bid_type = '目标ROAS';
         appliedCount += 1;
@@ -4536,7 +4852,10 @@
       return;
     }
     rows.forEach(function (row) {
-      if (ids.indexOf(row.id) >= 0) row.status = batchStatusValue;
+      if (ids.indexOf(row.id) < 0) return;
+      if (row.status === batchStatusValue) return;
+      pushOpLog(row, '修改投放状态', (row.status || '-') + ' → ' + batchStatusValue);
+      row.status = batchStatusValue;
     });
     selectedIds = {};
     UI.closeModal('batchStatusModal');
@@ -4816,6 +5135,47 @@
       switchPromoTab(btn.getAttribute('data-promo-tab'));
     });
   }
+
+  logDateApi = UI.bindDateRange({
+    wrapId: 'logDateWrap',
+    triggerId: 'logDateTrigger',
+    labelId: 'logDateLabel',
+    panelId: 'logDatePanel',
+    shortcutsId: 'logDateShortcuts',
+    calLeftId: 'logDateCalLeft',
+    calRightId: 'logDateCalRight',
+    prefix: '操作时间：',
+    defaultShortcut: 'last7',
+    onChange: function (start, end) {
+      logDrawerState.draftStart = start;
+      logDrawerState.draftEnd = end;
+      var wrap = $('logDateWrap');
+      if (wrap) wrap.classList.toggle('has-value', !!(start && end));
+    }
+  });
+  applyLogLast7();
+  if ($('logDateClear')) {
+    $('logDateClear').addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      clearLogDate();
+    });
+  }
+
+  logTypeSelect = UI.bindSingleSelect({
+    wrapId: 'logTypeWrap',
+    triggerId: 'logTypeTrigger',
+    panelId: 'logTypePanel',
+    labelId: 'logTypeLabel',
+    clearId: 'logTypeClear',
+    prefix: '操作类型：',
+    getValue: function () { return logDrawerState.draftType || ''; },
+    onChange: function (value) { logDrawerState.draftType = value || ''; }
+  });
+
+  if ($('logQueryBtn')) $('logQueryBtn').addEventListener('click', applyLogQuery);
+  if ($('logResetBtn')) $('logResetBtn').addEventListener('click', resetLogFilters);
+  if ($('logDrawerClose')) $('logDrawerClose').addEventListener('click', closeLogDrawer);
 
   syncOptionalVisibility();
   syncBatchMenu();

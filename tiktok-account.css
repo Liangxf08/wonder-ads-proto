@@ -41,10 +41,14 @@
 #accountTable col.col-action,
 #accountTable th.col-action,
 #accountTable td.col-action {
-  width: 100px;
-  min-width: 100px;
-  max-width: 100px;
+  width: 120px;
+  min-width: 120px;
+  max-width: 120px;
   box-sizing: border-box;
+}
+
+#accountTable td.col-action .link + .link {
+  margin-left: 8px;
 }
 
 #editModal .single-option,
@@ -780,5 +784,99 @@
 
 #importModal .import-table td.col-error {
   color: var(--color-text-1);
+}
+
+#logDrawer .drawer {
+  display: flex;
+  flex-direction: column;
+}
+
+.log-drawer__filter {
+  position: relative;
+  z-index: 3;
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  flex-shrink: 0;
+  padding: 16px 24px 0;
+}
+
+.log-drawer__filter .filter-item {
+  width: 200px;
+}
+
+.log-drawer__filter .filter-item--date {
+  width: 280px;
+}
+
+#logDrawer .drawer__body {
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+#logDrawer .drawer__pager {
+  flex-shrink: 0;
+  border-top: 1px solid var(--color-border-2);
+  background: var(--color-bg-container);
+  padding: 12px 24px;
+}
+
+#logPagination[hidden] {
+  display: none !important;
+}
+
+.log-table-shell {
+  overflow: hidden;
+}
+
+.log-table {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+
+.log-table .log-col-time {
+  width: 18.75%;
+}
+
+.log-table .log-col-operator {
+  width: 12.5%;
+}
+
+.log-table .log-col-type {
+  width: 16.6667%;
+}
+
+.log-table .log-col-content {
+  width: 52.0833%;
+}
+
+.log-table th,
+.log-table td {
+  height: 44px;
+  padding: 12px 16px;
+  border: 1px solid var(--color-border-2);
+  font-size: var(--font-size-body-2);
+  text-align: left;
+  vertical-align: middle;
+}
+
+.log-table th {
+  background: var(--color-fill-1);
+  color: var(--color-text-2);
+  font-weight: 600;
+}
+
+.log-table__value {
+  line-height: 22px;
+  word-break: break-all;
+}
+
+.log-table__empty {
+  padding: 48px 16px;
+  text-align: center;
+  color: var(--color-text-3);
+  font-size: var(--font-size-body-2);
 }
 

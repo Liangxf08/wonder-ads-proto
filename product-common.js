@@ -1297,8 +1297,12 @@
       rightView = endMonth;
     }
 
+    function usePrevMonthCalendars() {
+      return cfg.calendarPrevMonth !== false;
+    }
+
     function ensureViews() {
-      if (cfg.calendarPrevMonth) {
+      if (usePrevMonthCalendars()) {
         if (!leftView || !rightView) placeCalendarViews();
         return;
       }
@@ -1330,7 +1334,7 @@
       }
       pickingStart = null;
       activeShortcut = shortcut == null ? matchShortcut(rangeStart, rangeEnd) : shortcut;
-      if (cfg.calendarPrevMonth) placeCalendarViews();
+      if (usePrevMonthCalendars()) placeCalendarViews();
       else {
         leftView = monthDate(rangeStart);
         rightView = monthDate(rangeEnd);
@@ -1350,7 +1354,7 @@
       closePanels();
       panel.classList.add('is-open');
       trigger.classList.add('is-open');
-      if (cfg.calendarPrevMonth) placeCalendarViews();
+      if (usePrevMonthCalendars()) placeCalendarViews();
       renderCalendars();
       fitDropdownPanel(panel);
     }

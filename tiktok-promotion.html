@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="product-common.css" />
   <link rel="stylesheet" href="col-resize.css" />
   <link rel="stylesheet" href="shell.css" />
-  <link rel="stylesheet" href="tiktok-promotion.css?v=20261126g" />
+  <link rel="stylesheet" href="tiktok-promotion.css?v=20261225b" />
 </head>
 <body>
   <div class="app" id="appShell">
@@ -631,12 +631,65 @@
     </div>
   </div>
 
+  <div class="drawer-mask" id="logDrawer" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="logDrawerTitle">
+      <div class="drawer__header">
+        <h2 class="drawer__title" id="logDrawerTitle">日志</h2>
+        <button class="drawer__close" type="button" id="logDrawerClose" aria-label="关闭">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l8 8M10 2L2 10"/></svg>
+        </button>
+      </div>
+      <div class="log-drawer__filter">
+        <div class="filter-item filter-item--date" id="logDateWrap">
+          <button class="date-range-trigger" type="button" id="logDateTrigger">
+            <span class="date-range-trigger__text" id="logDateLabel">操作时间：<span class="muted">请选择</span></span>
+          </button>
+          <button class="select-clear" type="button" id="logDateClear" aria-label="清除">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+          </button>
+          <div class="date-panel" id="logDatePanel">
+            <div class="date-panel__shortcuts" id="logDateShortcuts">
+              <button class="date-shortcut" type="button" data-shortcut="today">今天</button>
+              <button class="date-shortcut" type="button" data-shortcut="yesterday">昨天</button>
+              <button class="date-shortcut is-active" type="button" data-shortcut="last7">近7天</button>
+              <button class="date-shortcut" type="button" data-shortcut="last30">近30天</button>
+              <button class="date-shortcut" type="button" data-shortcut="thisWeek">本周</button>
+              <button class="date-shortcut" type="button" data-shortcut="lastWeek">上周</button>
+              <button class="date-shortcut" type="button" data-shortcut="thisMonth">本月</button>
+              <button class="date-shortcut" type="button" data-shortcut="lastMonth">上月</button>
+            </div>
+            <div class="date-panel__calendars">
+              <div class="date-cal" id="logDateCalLeft"></div>
+              <div class="date-cal" id="logDateCalRight"></div>
+            </div>
+          </div>
+        </div>
+        <div class="filter-item" id="logTypeWrap">
+          <button class="select-trigger" type="button" id="logTypeTrigger">
+            <span class="select-trigger__text" id="logTypeLabel">操作类型：<span class="muted">请选择</span></span>
+            <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+          </button>
+          <button class="select-clear" type="button" id="logTypeClear" aria-label="清除">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+          </button>
+          <div class="single-panel" id="logTypePanel"></div>
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn--default" type="button" id="logResetBtn">重置</button>
+          <button class="btn btn--primary" type="button" id="logQueryBtn">查询</button>
+        </div>
+      </div>
+      <div class="drawer__body" id="logDrawerBody"></div>
+      <div class="pagination drawer__pager" id="logPagination" hidden></div>
+    </aside>
+  </div>
+
   <div class="page-msg" id="pageMsg" role="status" aria-live="polite"></div>
 
-  <script src="product-common.js"></script>
+  <script src="product-common.js?v=20261225c"></script>
   <script src="menu-data.js"></script>
   <script src="shell.js" data-page="tiktok-promotion"></script>
   <script src="col-resize.js"></script>
-  <script src="tiktok-promotion.js?v=20261207a"></script>
+  <script src="tiktok-promotion.js?v=20261225b"></script>
 </body>
 </html>

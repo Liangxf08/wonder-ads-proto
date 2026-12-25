@@ -154,6 +154,18 @@
       ' ' + pad(date.getHours()) + ':' + pad(date.getMinutes()) + ':' + pad(date.getSeconds());
   }
 
+  function formatDate(date) {
+    return date.getFullYear() + '-' + pad(date.getMonth() + 1) + '-' + pad(date.getDate());
+  }
+
+  function last7Range() {
+    var today = new Date();
+    today.setHours(0, 0, 0, 0);
+    var start = new Date(today.getTime());
+    start.setDate(start.getDate() - 6);
+    return [start, today];
+  }
+
   function formatMoney(value) {
     var num = Number(value);
     if (!isFinite(num)) return '-';
@@ -395,6 +407,7 @@
       if (!selected[row.id]) return;
       var linked = (row.auth_grants || []).some(function (item) { return item.userName === pickedAuthUser; });
       if (!linked) return;
+      logFieldChange(row, '修改授权用户', row.auth_user, pickedAuthUser);
       row.auth_user = pickedAuthUser;
       row.updated_at = formatDateTime(new Date());
       changed += 1;
@@ -421,6 +434,7 @@
       UI.showToast('请选择授权用户', 'error');
       return;
     }
+    logFieldChange(row, '修改授权用户', row.auth_user, pickedAuthUser || '');
     row.auth_user = pickedAuthUser || '';
     row.updated_at = formatDateTime(new Date());
     closeAuthPickModal();
@@ -585,6 +599,7 @@
     if (!row.auth_grants.some(function (item) { return item.userName === userName; })) {
       row.auth_grants.push({ userName: userName, grantedAt: now });
     }
+    logFieldChange(row, '修改授权用户', row.auth_user, userName);
     row.auth_user = userName;
     row.auth_status = '已授权';
     row.updated_at = now;
@@ -623,7 +638,8 @@
           auth_status: '已授权',
           status: '启用',
           updated_at: now,
-          created_at: now
+          created_at: now,
+          opLogs: []
         };
         ALL_ROWS.unshift(row);
         added += 1;
@@ -648,7 +664,81 @@
     return raw.charAt(0) + '***' + raw.charAt(at - 1) + raw.slice(at);
   }
 
+  var CURRENT_OPERATOR = '用户A';
+  var LOG_TYPES = ['修改产品', '修改优化师', '修改投放状态', '修改授权用户'];
+
+  function emptyLogValue(value) {
+    var text = String(value || '').trim();
+    return text ? text : '无';
+  }
+
+  function productLogLabel(row) {
+    if (!row || !row.product_name) return '无';
+    return emptyLogValue((row.product_type || '') + '&' + row.product_name);
+  }
+
+  function pushOpLog(row, type, content) {
+    if (!row) return;
+    if (!row.opLogs) row.opLogs = [];
+    row.opLogs.unshift({
+      time: formatDateTime(new Date()),
+      operator: CURRENT_OPERATOR,
+      type: type,
+      content: content
+    });
+  }
+
+  function logFieldChange(row, type, from, to) {
+    var prev = emptyLogValue(from);
+    var next = emptyLogValue(to);
+    if (prev === next) return;
+    pushOpLog(row, type, prev + ' → ' + next);
+  }
+
+  function seedOpLogs(row, index) {
+    var logs = [];
+    var hour = 9 + (index % 8);
+    var productLabel = productLogLabel(row);
+    var otherProduct = PRODUCTS[(index + 1) % PRODUCTS.length];
+    var otherProductLabel = (otherProduct.type || '') + '&' + otherProduct.name;
+    var optimizer = row.optimizer_name || OPTIMIZERS[index % OPTIMIZERS.length];
+    var otherOptimizer = OPTIMIZERS[(index + 1) % OPTIMIZERS.length];
+    var authUser = row.auth_user || LINKED_AUTH_NAMES[index % LINKED_AUTH_NAMES.length];
+    var otherAuth = LINKED_AUTH_NAMES[(index + 1) % LINKED_AUTH_NAMES.length];
+    if (otherAuth === authUser) otherAuth = LINKED_AUTH_NAMES[(index + 2) % LINKED_AUTH_NAMES.length];
+    function stamp(offset) {
+      var d = new Date();
+      d.setHours(hour, (index * 7 + offset * 11) % 60, (index * 13 + offset * 5) % 60, 0);
+      d.setDate(d.getDate() - ((index + offset) % 7));
+      return formatDateTime(d);
+    }
+    function add(offset, type, content, operator) {
+      logs.push({
+        time: stamp(offset),
+        operator: operator || ('用户' + String.fromCharCode(65 + ((index + offset) % 6))),
+        type: type,
+        content: content
+      });
+    }
+    add(0, '修改产品', '无 → ' + productLabel);
+    add(1, '修改产品', productLabel + ' → ' + otherProductLabel, '用户B');
+    add(2, '修改优化师', '无 → ' + optimizer, '用户C');
+    add(3, '修改优化师', optimizer + ' → ' + otherOptimizer, '用户A');
+    add(4, '修改投放状态', '启用 → 禁用', '用户B');
+    add(5, '修改投放状态', '禁用 → 启用', '用户C');
+    add(6, '修改授权用户', '无 → ' + authUser, '用户A');
+    add(7, '修改授权用户', authUser + ' → ' + otherAuth, '用户B');
+    return logs;
+  }
+
+  function seedAllOpLogs() {
+    ALL_ROWS.forEach(function (row, index) {
+      row.opLogs = seedOpLogs(row, index);
+    });
+  }
+
   assignAuthGrants();
+  seedAllOpLogs();
   syncAuthAccountCounts();
 
   function emptyDraft() {
@@ -693,7 +783,21 @@
   var filterSettingsSnapshot = null;
   var sortSpecs = [{ key: 'created_at', dir: 'desc' }];
   var sortApi = null;
-  var ACTION_COL_WIDTH = 100;
+  var ACTION_COL_WIDTH = 120;
+  var logDrawerState = {
+    rowId: '',
+    draftStart: null,
+    draftEnd: null,
+    appliedStart: null,
+    appliedEnd: null,
+    draftType: '',
+    appliedType: '',
+    page: 1,
+    pageSize: UI.cachedPageSize(),
+    paginationBound: false
+  };
+  var logDateApi = null;
+  var logTypeSelect = null;
   var page = 1;
   var pageSize = UI.cachedPageSize();
   var currentTab = 'account';
@@ -892,7 +996,7 @@
           if (col.kind === 'money') cls.push('num');
           return '<td' + (cls.length ? ' class="' + cls.join(' ') + '"' : '') + '>' + cellHtml(row, col) + '</td>';
         }).join('') +
-        '<td class="col-action"><button class="link" type="button" data-edit="' + escapeHtml(row.id) + '">编辑</button></td>' +
+        '<td class="col-action"><button class="link" type="button" data-edit="' + escapeHtml(row.id) + '">编辑</button><button class="link" type="button" data-log="' + escapeHtml(row.id) + '">日志</button></td>' +
       '</tr>';
     }).join('');
 
@@ -958,6 +1062,7 @@
     $('dataPanelAuth').hidden = currentTab !== 'auth';
     UI.closePanels();
     closeBatch();
+    closeLogDrawer();
     if (currentTab === 'account') renderTable();
     else {
       renderAuthTable();
@@ -1653,6 +1758,13 @@
       openEditModal(editBtn.getAttribute('data-edit'));
       return;
     }
+    var logBtn = e.target.closest('[data-log]');
+    if (logBtn) {
+      e.preventDefault();
+      e.stopPropagation();
+      openLogDrawer(findRowById(logBtn.getAttribute('data-log')));
+      return;
+    }
     var copyBtn = e.target.closest('[data-copy]');
     if (copyBtn) {
       e.preventDefault();
@@ -2292,6 +2404,9 @@
       var product;
       var optimizer;
       if (!existing) return;
+      var prevProduct = productLogLabel(existing);
+      var prevOptimizer = existing.optimizer_name;
+      var prevStatus = existing.status;
       product = row.clientKey ? productByClientKey(row.clientKey) : productByKey(existing.product_key);
       optimizer = row.optimizer || existing.optimizer_name;
       if (row.clientKey && product) {
@@ -2308,6 +2423,9 @@
       if (row.optimizer) existing.optimizer_name = row.optimizer;
       if (row.status === '启用' || row.status === '禁用') existing.status = row.status;
       if (product) existing.advertiser_name = accountName(product, optimizer);
+      logFieldChange(existing, '修改产品', prevProduct, productLogLabel(existing));
+      logFieldChange(existing, '修改优化师', prevOptimizer, existing.optimizer_name);
+      logFieldChange(existing, '修改投放状态', prevStatus, existing.status);
       existing.updated_at = formatDateTime(new Date());
       updated += 1;
     });
@@ -2508,6 +2626,9 @@
     var optimizer = editOptimizerApi.getValue();
     if (!row) return;
     if (product && product.type !== platform) product = null;
+    var prevProduct = productLogLabel(row);
+    var prevOptimizer = row.optimizer_name;
+    var prevStatus = row.status;
     row.product_type = platform;
     row.status = getSegValue('editStatusSeg') || '启用';
     row.optimizer_name = optimizer;
@@ -2523,6 +2644,9 @@
       row.product_id = '';
       row.client_key = '';
     }
+    logFieldChange(row, '修改产品', prevProduct, productLogLabel(row));
+    logFieldChange(row, '修改优化师', prevOptimizer, row.optimizer_name);
+    logFieldChange(row, '修改投放状态', prevStatus, row.status);
     row.updated_at = formatDateTime(new Date());
     closeEditModal();
     renderTable();
@@ -2617,12 +2741,14 @@
     clearBatchError('batchProductItem');
     ALL_ROWS.forEach(function (row) {
       if (!selected[row.id]) return;
+      var prevProduct = productLogLabel(row);
       row.product_type = product.type;
       row.product_key = product.key;
       row.product_name = product.name;
       row.product_id = product.productId;
       row.client_key = product.clientKey || '';
       row.advertiser_name = accountName(product, row.optimizer_name || '用户A');
+      logFieldChange(row, '修改产品', prevProduct, productLogLabel(row));
       row.updated_at = formatDateTime(new Date());
     });
     selected = {};
@@ -2653,9 +2779,11 @@
     ALL_ROWS.forEach(function (row) {
       var product;
       if (!selected[row.id]) return;
+      var prevOptimizer = row.optimizer_name;
       row.optimizer_name = optimizer;
       product = productByKey(row.product_key);
       if (product) row.advertiser_name = accountName(product, optimizer);
+      logFieldChange(row, '修改优化师', prevOptimizer, row.optimizer_name);
       row.updated_at = formatDateTime(new Date());
     });
     selected = {};
@@ -2678,6 +2806,7 @@
     var status = getSegValue('batchStatusSeg') || '启用';
     ALL_ROWS.forEach(function (row) {
       if (!selected[row.id]) return;
+      logFieldChange(row, '修改投放状态', row.status, status);
       row.status = status;
       row.updated_at = formatDateTime(new Date());
     });
@@ -2770,6 +2899,202 @@
     applyAuthFilter();
     UI.showToast('删除成功');
   });
+
+  function logDateKey(time) {
+    return String(time || '').slice(0, 10);
+  }
+
+  function filteredOpLogs() {
+    var row = findRowById(logDrawerState.rowId);
+    var list = row && row.opLogs ? row.opLogs.slice() : [];
+    list.sort(function (a, b) {
+      return String(b.time).localeCompare(String(a.time));
+    });
+    if (logDrawerState.appliedStart && logDrawerState.appliedEnd) {
+      var startKey = formatDate(logDrawerState.appliedStart);
+      var endKey = formatDate(logDrawerState.appliedEnd);
+      list = list.filter(function (log) {
+        var key = logDateKey(log.time);
+        return key >= startKey && key <= endKey;
+      });
+    }
+    if (logDrawerState.appliedType) {
+      list = list.filter(function (log) {
+        return log.type === logDrawerState.appliedType;
+      });
+    }
+    return list;
+  }
+
+  function applyLogLast7() {
+    var range = last7Range();
+    if (logDateApi && typeof logDateApi.setRange === 'function') {
+      logDateApi.setRange(range[0], range[1], 'last7');
+    }
+    logDrawerState.draftStart = logDateApi ? logDateApi.getStart() : range[0];
+    logDrawerState.draftEnd = logDateApi ? logDateApi.getEnd() : range[1];
+    var wrap = $('logDateWrap');
+    if (wrap) wrap.classList.add('has-value');
+  }
+
+  function clearLogDate() {
+    if (logDateApi && typeof logDateApi.clear === 'function') logDateApi.clear(true);
+    logDrawerState.draftStart = null;
+    logDrawerState.draftEnd = null;
+    var label = $('logDateLabel');
+    if (label) label.innerHTML = '操作时间：<span class="muted">请选择</span>';
+    var wrap = $('logDateWrap');
+    if (wrap) wrap.classList.remove('has-value');
+  }
+
+  function renderLogTypePanel() {
+    var panel = $('logTypePanel');
+    if (!panel) return;
+    panel.innerHTML = LOG_TYPES.map(function (type) {
+      return '<button class="single-option" type="button" data-value="' + escapeHtml(type) + '">' + escapeHtml(type) + '</button>';
+    }).join('');
+    if (logTypeSelect && logTypeSelect.syncLabel) logTypeSelect.syncLabel(logDrawerState.draftType || '');
+  }
+
+  function renderLogDrawer() {
+    var body = $('logDrawerBody');
+    var pager = $('logPagination');
+    if (!body) return;
+    var logs = filteredOpLogs();
+    if (!logs.length) {
+      body.innerHTML = '<div class="log-table__empty">暂无日志</div>';
+      if (pager) {
+        pager.hidden = true;
+        pager.innerHTML = '';
+      }
+      return;
+    }
+    var total = logs.length;
+    var totalPages = Math.max(1, Math.ceil(total / logDrawerState.pageSize) || 1);
+    if (logDrawerState.page > totalPages) logDrawerState.page = totalPages;
+    var start = (logDrawerState.page - 1) * logDrawerState.pageSize;
+    var pageLogs = logs.slice(start, start + logDrawerState.pageSize);
+    body.innerHTML =
+      '<div class="log-table-shell"><table class="log-table">' +
+        '<colgroup><col class="log-col-time" /><col class="log-col-operator" /><col class="log-col-type" /><col class="log-col-content" /></colgroup>' +
+        '<thead><tr><th>操作时间</th><th>操作人</th><th>操作类型</th><th>操作内容</th></tr></thead>' +
+        '<tbody>' +
+        pageLogs.map(function (log) {
+          return '<tr>' +
+            '<td>' + escapeHtml(log.time) + '</td>' +
+            '<td>' + escapeHtml(log.operator) + '</td>' +
+            '<td>' + escapeHtml(log.type) + '</td>' +
+            '<td class="log-table__value">' + escapeHtml(log.content) + '</td>' +
+          '</tr>';
+        }).join('') +
+        '</tbody></table></div>';
+    if (pager) {
+      pager.hidden = false;
+      UI.renderPagination({
+        containerId: 'logPagination',
+        total: total,
+        page: logDrawerState.page,
+        pageSize: logDrawerState.pageSize
+      });
+      if (!logDrawerState.paginationBound) {
+        logDrawerState.paginationBound = true;
+        UI.bindPagination({
+          containerId: 'logPagination',
+          getPage: function () { return logDrawerState.page; },
+          getPageSize: function () { return logDrawerState.pageSize; },
+          getTotal: function () { return filteredOpLogs().length; },
+          onPageChange: function (p) {
+            logDrawerState.page = p;
+            renderLogDrawer();
+          },
+          onPageSizeChange: function (size) {
+            logDrawerState.pageSize = size;
+            logDrawerState.page = 1;
+            renderLogDrawer();
+          }
+        });
+      }
+    }
+  }
+
+  function applyLogQuery() {
+    logDrawerState.appliedStart = logDrawerState.draftStart;
+    logDrawerState.appliedEnd = logDrawerState.draftEnd;
+    logDrawerState.appliedType = logDrawerState.draftType || '';
+    logDrawerState.page = 1;
+    renderLogDrawer();
+  }
+
+  function resetLogFilters() {
+    applyLogLast7();
+    logDrawerState.draftType = '';
+    if (logTypeSelect && logTypeSelect.syncLabel) logTypeSelect.syncLabel('');
+    applyLogQuery();
+  }
+
+  function openLogDrawer(row) {
+    if (!row) return;
+    logDrawerState.rowId = row.id;
+    logDrawerState.draftType = '';
+    logDrawerState.appliedType = '';
+    logDrawerState.page = 1;
+    logDrawerState.pageSize = UI.cachedPageSize();
+    applyLogLast7();
+    logDrawerState.appliedStart = logDrawerState.draftStart;
+    logDrawerState.appliedEnd = logDrawerState.draftEnd;
+    var name = row.advertiser_name || '';
+    if ($('logDrawerTitle')) $('logDrawerTitle').textContent = name ? ('日志 · ' + name) : '日志';
+    renderLogTypePanel();
+    renderLogDrawer();
+    if (UI.closePanels) UI.closePanels();
+    UI.openDrawer('logDrawer');
+  }
+
+  function closeLogDrawer() {
+    if ($('logDrawer')) UI.closeDrawer('logDrawer');
+    logDrawerState.rowId = '';
+  }
+
+  logDateApi = UI.bindDateRange({
+    wrapId: 'logDateWrap',
+    triggerId: 'logDateTrigger',
+    labelId: 'logDateLabel',
+    panelId: 'logDatePanel',
+    shortcutsId: 'logDateShortcuts',
+    calLeftId: 'logDateCalLeft',
+    calRightId: 'logDateCalRight',
+    prefix: '操作时间：',
+    defaultShortcut: 'last7',
+    onChange: function (start, end) {
+      logDrawerState.draftStart = start;
+      logDrawerState.draftEnd = end;
+      var wrap = $('logDateWrap');
+      if (wrap) wrap.classList.toggle('has-value', !!(start && end));
+    }
+  });
+  applyLogLast7();
+  if ($('logDateClear')) {
+    $('logDateClear').addEventListener('click', function (e) {
+      e.preventDefault();
+      e.stopPropagation();
+      clearLogDate();
+    });
+  }
+
+  logTypeSelect = UI.bindSingleSelect({
+    wrapId: 'logTypeWrap',
+    triggerId: 'logTypeTrigger',
+    panelId: 'logTypePanel',
+    labelId: 'logTypeLabel',
+    clearId: 'logTypeClear',
+    prefix: '操作类型：',
+    getValue: function () { return logDrawerState.draftType || ''; },
+    onChange: function (value) { logDrawerState.draftType = value || ''; }
+  });
+
+  if ($('logQueryBtn')) $('logQueryBtn').addEventListener('click', applyLogQuery);
+  if ($('logResetBtn')) $('logResetBtn').addEventListener('click', resetLogFilters);
+  if ($('logDrawerClose')) $('logDrawerClose').addEventListener('click', closeLogDrawer);
 
   syncAuthUserPanel();
   syncFilterVisibility();
