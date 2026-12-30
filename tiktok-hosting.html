@@ -10,7 +10,7 @@
   <link rel="stylesheet" href="product-common.css" />
   <link rel="stylesheet" href="col-resize.css" />
   <link rel="stylesheet" href="shell.css" />
-  <link rel="stylesheet" href="tiktok-hosting.css" />
+  <link rel="stylesheet" href="tiktok-hosting.css?v=20261230i" />
 </head>
 <body>
   <div class="app" id="appShell">
@@ -101,7 +101,7 @@
                     <col data-col-width="80" />
                     <col data-col-width="180" />
                     <col data-col-width="100" />
-                    <col data-col-width="280" />
+                    <col data-col-width="340" />
                     <col data-col-width="240" />
                     <col data-col-width="100" />
                     <col data-col-width="100" />
@@ -133,49 +133,69 @@
           </div>
         </div>
 
-        <div class="cfg-page" id="createView" hidden>
-          <div class="cfg-page__head">
-            <button class="cfg-page__back" type="button" id="createBack" aria-label="返回">
-              <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M7.5 2.5L3.5 6l4 3.5"/></svg>
-            </button>
-            <h1 class="cfg-page__title" id="createTitle">推广系列托管</h1>
-            <div class="cfg-page__actions">
-              <button class="btn btn--default" type="button" id="createCancel">取消</button>
-              <button class="btn btn--primary" type="button" id="createSubmit">提交</button>
-            </div>
-          </div>
-          <div class="cfg-page__body" id="createBody">
+      </main>
+    </div>
+  </div>
+
+  <div class="drawer-mask" id="createDrawer" aria-hidden="true">
+    <aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="createTitle">
+      <div class="drawer__header">
+        <h2 class="drawer__title" id="createTitle">添加托管 · 推广系列</h2>
+        <button class="drawer__close" type="button" id="createClose" aria-label="关闭">
+          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l8 8M10 2L2 10"/></svg>
+        </button>
+      </div>
+      <div class="drawer__body" id="createBody">
+            <section class="cfg-card" id="basicCard">
+              <h2 class="cfg-card__title">基础信息</h2>
+              <div class="cfg-card__form">
+                <div class="form-item" id="createNameItem">
+                  <label class="form-item__label is-required">托管名称</label>
+                  <div class="form-item__control">
+                    <div class="input-clearable th-field" id="createNameWrap">
+                      <input class="input" id="createName" type="text" placeholder="请输入" maxlength="50" autocomplete="off" />
+                      <button class="select-clear" type="button" aria-label="清除">
+                        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+                      </button>
+                    </div>
+                    <div class="form-item__error" id="createNameError">请输入托管名称</div>
+                  </div>
+                </div>
+              </div>
+            </section>
+
             <section class="cfg-card" id="ruleCard">
-              <h2 class="cfg-card__title">托管规则</h2>
+              <h2 class="cfg-card__title">规则设置</h2>
               <div class="cfg-card__form">
                 <div id="campaignRules">
                   <div class="form-item" id="itemFilters">
-                    <div class="form-item__label">
-                      筛选
-                      <button class="filter-gear" type="button" id="filterSettingBtn" aria-label="筛选设置">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M3 5h18l-7 8v5l-4 2v-7L3 5z"/></svg>
-                      </button>
-                    </div>
+                    <label class="form-item__label">筛选</label>
                     <div class="form-item__control">
-                      <div class="th-filter-tiles" id="filterTiles"></div>
+                      <div class="th-stack" id="filterRows"></div>
+                      <button class="th-add" type="button" id="addFilterBtn">
+                        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 1.5v9M1.5 6h9"/></svg>
+                        添加
+                      </button>
+                      <div class="form-item__error">请完善筛选</div>
                     </div>
                   </div>
                   <div class="form-item">
                     <label class="form-item__label">条件</label>
                     <div class="form-item__control">
                       <div class="seg" id="logicSeg" role="radiogroup" aria-label="条件">
-                        <button type="button" class="seg__item is-active" data-logic="any" role="radio" aria-checked="true">满足任一条件</button>
-                        <button type="button" class="seg__item" data-logic="all" role="radio" aria-checked="false">满足全部条件</button>
+                        <button type="button" class="seg__item is-active" data-logic="all" role="radio" aria-checked="true">满足全部条件</button>
+                        <button type="button" class="seg__item" data-logic="any" role="radio" aria-checked="false">满足任一条件</button>
                       </div>
                     </div>
                   </div>
                   <div class="form-item" id="itemMetrics">
                     <label class="form-item__label is-required">指标</label>
                     <div class="form-item__control">
+                      <div class="th-tips">因三方数据更新延迟，建议选择昨天或更早日期且检查时间不早 UTC+8 09:00</div>
                       <div class="th-stack" id="metricRows"></div>
                       <button class="th-add" type="button" id="addMetricBtn">
                         <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 1.5v9M1.5 6h9"/></svg>
-                        添加指标
+                        添加
                       </button>
                       <div class="form-item__error">请完善指标</div>
                     </div>
@@ -194,10 +214,9 @@
                       <div class="th-stack" id="actionRows"></div>
                       <button class="th-add" type="button" id="addActionBtn">
                         <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 1.5v9M1.5 6h9"/></svg>
-                        添加动作
+                        添加
                       </button>
-                      <div class="th-tips">只有开启 CBO预算优化 的推广系列才能执行预算调整。日预算应为 50 - 9999999.99 间的纯数字。</div>
-                      <div class="form-item__error">请完善执行动作</div>
+                      <div class="form-item__error" id="actionError">请完善执行动作</div>
                     </div>
                   </div>
                 </div>
@@ -210,8 +229,8 @@
                     <label class="form-item__label">执行时区</label>
                     <div class="form-item__control">
                       <div class="th-select th-w168 has-value" id="tzBox" data-kind="timezone">
-                        <button class="select-trigger" type="button" title="UTC+0">
-                          <span class="select-trigger__text">UTC+0</span>
+                        <button class="select-trigger" type="button" title="UTC+8">
+                          <span class="select-trigger__text">UTC+8</span>
                           <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
                         </button>
                         <div class="single-panel"></div>
@@ -235,12 +254,11 @@
                     <label class="form-item__label">检查频次</label>
                     <div class="form-item__control">
                       <div class="th-inline">
-                        <div class="th-select th-w168 has-value" id="freqBox" data-kind="frequency">
-                          <button class="select-trigger" type="button" title="每天">
-                            <span class="select-trigger__text">每天</span>
-                            <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
-                          </button>
-                          <div class="single-panel"></div>
+                        <div class="seg" id="freqSeg" role="radiogroup" aria-label="检查频次">
+                          <button type="button" class="seg__item" data-freq="m30" role="radio" aria-checked="false">每30分钟</button>
+                          <button type="button" class="seg__item" data-freq="hour" role="radio" aria-checked="false">每小时</button>
+                          <button type="button" class="seg__item is-active" data-freq="daily" role="radio" aria-checked="true">每天</button>
+                          <button type="button" class="seg__item" data-freq="weekly" role="radio" aria-checked="false">每周</button>
                         </div>
                         <div class="th-select th-w168" id="weekBox" data-kind="weekdays" hidden>
                           <button class="select-trigger" type="button">
@@ -250,110 +268,25 @@
                           <div class="multi-panel"></div>
                         </div>
                         <div class="th-select th-w168 has-value" id="timeBox" data-kind="time">
-                          <button class="select-trigger" type="button" title="09:00:00">
-                            <span class="select-trigger__text">09:00:00</span>
+                          <button class="select-trigger" type="button" title="09:30:00">
+                            <span class="select-trigger__text">09:30:00</span>
                             <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
                           </button>
                           <div class="th-time-panel"></div>
                         </div>
                       </div>
-                      <div class="form-item__error" id="freqError">请选择星期</div>
+                      <div class="form-item__error" id="freqError">请完善检查频次</div>
                     </div>
                   </div>
                 </div>
               </section>
             </div>
-
-            <section class="cfg-card" id="basicCard">
-              <h2 class="cfg-card__title">基础信息</h2>
-              <div class="cfg-card__form">
-                <div class="form-item" id="createNameItem">
-                  <label class="form-item__label is-required">托管名称</label>
-                  <div class="form-item__control">
-                    <div class="input-clearable th-field" id="createNameWrap">
-                      <input class="input" id="createName" type="text" placeholder="请输入" maxlength="50" autocomplete="off" />
-                      <button class="select-clear" type="button" aria-label="清除">
-                        <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
-                      </button>
-                    </div>
-                    <div class="form-item__error" id="createNameError">请输入托管名称</div>
-                  </div>
-                </div>
-              </div>
-            </section>
-          </div>
-        </div>
-      </main>
-    </div>
-  </div>
-
-  <div class="modal-mask modal-mask--dropdown" id="editModal" aria-hidden="true">
-    <div class="modal modal--form" role="dialog" aria-modal="true" aria-labelledby="editModalTitle">
-      <div class="modal__header">
-        <div class="modal__title" id="editModalTitle">添加托管</div>
-        <button class="modal__close" type="button" data-close="editModal" aria-label="关闭">
-          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l8 8M10 2L2 10"/></svg>
-        </button>
       </div>
-      <div class="modal__body">
-        <div class="form-item" id="editNameItem">
-          <label class="form-item__label is-required" for="editName">托管名称</label>
-          <div class="form-item__control">
-            <div class="input-clearable" id="editNameWrap">
-              <input class="input" id="editName" type="text" placeholder="请输入" autocomplete="off" />
-              <button class="select-clear" type="button" id="editNameClear" aria-label="清除">
-                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
-              </button>
-            </div>
-            <div class="form-item__error">请输入托管名称</div>
-          </div>
-        </div>
-        <div class="form-item" id="editObjectItem">
-          <label class="form-item__label is-required">托管对象</label>
-          <div class="form-item__control" id="editObjectWrap">
-            <button class="select-trigger" type="button" id="editObjectTrigger">
-              <span class="select-trigger__text" id="editObjectLabel"><span class="muted">请选择</span></span>
-              <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
-            </button>
-            <div class="single-panel" id="editObjectPanel">
-              <button class="single-option" type="button" data-value="广告账户">广告账户</button>
-              <button class="single-option" type="button" data-value="推广系列">推广系列</button>
-              <button class="single-option" type="button" data-value="广告组">广告组</button>
-              <button class="single-option" type="button" data-value="广告">广告</button>
-            </div>
-            <div class="form-item__error">请选择托管对象</div>
-          </div>
-        </div>
-        <div class="form-item" id="editTriggerItem">
-          <label class="form-item__label is-required" for="editTrigger">触发条件</label>
-          <div class="form-item__control">
-            <div class="input-clearable" id="editTriggerWrap">
-              <input class="input" id="editTrigger" type="text" placeholder="请输入" autocomplete="off" />
-              <button class="select-clear" type="button" id="editTriggerClear" aria-label="清除">
-                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
-              </button>
-            </div>
-            <div class="form-item__error">请输入触发条件</div>
-          </div>
-        </div>
-        <div class="form-item" id="editActionItem">
-          <label class="form-item__label is-required" for="editAction">执行动作</label>
-          <div class="form-item__control">
-            <div class="input-clearable" id="editActionWrap">
-              <input class="input" id="editAction" type="text" placeholder="请输入" autocomplete="off" />
-              <button class="select-clear" type="button" id="editActionClear" aria-label="清除">
-                <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
-              </button>
-            </div>
-            <div class="form-item__error">请输入执行动作</div>
-          </div>
-        </div>
+      <div class="drawer__footer">
+        <button class="btn btn--default" type="button" id="createCancel">取消</button>
+        <button class="btn btn--primary" type="button" id="createSubmit">提交</button>
       </div>
-      <div class="modal__footer">
-        <button class="btn btn--default" type="button" data-close="editModal">取消</button>
-        <button class="btn btn--primary" type="button" id="editSubmit">提交</button>
-      </div>
-    </div>
+    </aside>
   </div>
 
   <div class="drawer-mask" id="logDrawer" aria-hidden="true">
@@ -364,7 +297,55 @@
           <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l8 8M10 2L2 10"/></svg>
         </button>
       </div>
+      <div class="filter-bar log-filter" id="logFilter">
+        <div class="filter-item filter-item--date" id="logDateItem">
+          <div id="logDateHost"></div>
+          <button class="select-clear" type="button" id="logDateClear" aria-label="清除">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+          </button>
+        </div>
+        <div class="filter-item" id="logObjectWrap">
+          <input class="input" id="logObjectInput" type="text" placeholder="托管对象/ID" autocomplete="off" />
+          <button class="select-clear" type="button" id="logObjectClear" aria-label="清除">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+          </button>
+        </div>
+        <div class="filter-item" id="logActionWrap">
+          <button class="select-trigger" type="button" id="logActionTrigger">
+            <span class="select-trigger__text" id="logActionLabel">执行动作：<span class="muted">请选择</span></span>
+            <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+          </button>
+          <button class="select-clear" type="button" id="logActionClear" aria-label="清除">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+          </button>
+          <div class="single-panel" id="logActionPanel">
+            <button class="single-option" type="button" data-value="飞书消息推送">飞书消息推送</button>
+            <button class="single-option" type="button" data-value="飞书群推送">飞书群推送</button>
+            <button class="single-option" type="button" data-value="修改状态">修改状态</button>
+            <button class="single-option" type="button" data-value="修改日预算">修改日预算</button>
+            <button class="single-option" type="button" data-value="修改总预算">修改总预算</button>
+          </div>
+        </div>
+        <div class="filter-item" id="logResultWrap">
+          <button class="select-trigger" type="button" id="logResultTrigger">
+            <span class="select-trigger__text" id="logResultLabel">结果：<span class="muted">请选择</span></span>
+            <svg class="select-trigger__arrow" viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 4.5L6 7.5L9 4.5"/></svg>
+          </button>
+          <button class="select-clear" type="button" id="logResultClear" aria-label="清除">
+            <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M3 3l6 6M9 3L3 9"/></svg>
+          </button>
+          <div class="single-panel" id="logResultPanel">
+            <button class="single-option" type="button" data-value="成功">成功</button>
+            <button class="single-option" type="button" data-value="失败">失败</button>
+          </div>
+        </div>
+        <div class="filter-actions">
+          <button class="btn btn--default" type="button" id="logFilterReset">重置</button>
+          <button class="btn btn--primary" type="button" id="logFilterQuery">查询</button>
+        </div>
+      </div>
       <div class="drawer__body" id="logDrawerBody"></div>
+      <div class="pagination drawer__pager" id="logPagination" hidden></div>
     </aside>
   </div>
 
@@ -410,30 +391,12 @@
     </div>
   </div>
 
-  <div class="modal-mask" id="hostFilterModal" aria-hidden="true">
-    <div class="modal modal--form modal--filter-settings" role="dialog" aria-modal="true" aria-labelledby="hostFilterTitle">
-      <div class="modal__header">
-        <div class="modal__title" id="hostFilterTitle">筛选设置</div>
-        <button class="modal__close" type="button" data-close="hostFilterModal" aria-label="关闭">
-          <svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M2 2l8 8M10 2L2 10"/></svg>
-        </button>
-      </div>
-      <div class="modal__body">
-        <div class="filter-check-grid" id="hostFilterGrid"></div>
-      </div>
-      <div class="modal__footer">
-        <button class="btn btn--default" type="button" data-close="hostFilterModal">取消</button>
-        <button class="btn btn--primary" type="button" id="hostFilterSubmit">确定</button>
-      </div>
-    </div>
-  </div>
-
   <div class="page-msg" id="pageMsg" role="status" aria-live="polite"></div>
 
-  <script src="product-common.js?v=20261225c"></script>
+  <script src="product-common.js?v=20261225d"></script>
   <script src="menu-data.js"></script>
   <script src="shell.js" data-page="tiktok-hosting"></script>
   <script src="col-resize.js"></script>
-  <script src="tiktok-hosting.js"></script>
+  <script src="tiktok-hosting.js?v=20261230h"></script>
 </body>
 </html>

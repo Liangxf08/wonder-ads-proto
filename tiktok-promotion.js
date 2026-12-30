@@ -2144,11 +2144,11 @@
     draft.createStart = null;
     draft.createEnd = null;
     var label = $('createDateLabel');
-    if (label) label.innerHTML = '创建时间：<span class="muted">请选择</span>';
+    if (label) label.innerHTML = '创建时间：<span class="muted">开始时间 ~ 结束时间</span>';
     var wrap = $('createDateWrap');
     if (wrap) wrap.classList.remove('has-value');
     var fsLabel = $('fsCreateLabel');
-    if (fsLabel) fsLabel.innerHTML = '创建时间：<span class="muted">请选择</span>';
+    if (fsLabel) fsLabel.innerHTML = '创建时间：<span class="muted">开始时间 ~ 结束时间</span>';
     var fsWrap = $('fsCreateWrap');
     if (fsWrap) fsWrap.classList.remove('has-value');
     if (UI.closePanels) UI.closePanels();
@@ -2218,7 +2218,7 @@
         var hasCreate = !!(draft.createStart && draft.createEnd);
         var createLabel = hasCreate
           ? ('创建时间：' + formatDate(draft.createStart) + ' ~ ' + formatDate(draft.createEnd))
-          : '创建时间：<span class="muted">请选择</span>';
+          : '创建时间：<span class="muted">开始时间 ~ 结束时间</span>';
         return '<div class="filter-setting-control filter-setting-control--date filter-item--date' + (hasCreate ? ' has-value' : '') + '" id="fsCreateWrap">' +
           '<button class="date-range-trigger" type="button" id="fsCreateTrigger"><span class="date-range-trigger__text" id="fsCreateLabel">' + createLabel + '</span></button>' +
           '<button class="select-clear" type="button" id="fsCreateClear" aria-label="清除">' + CLEAR_ICON + '</button>' +
@@ -2435,6 +2435,7 @@
         calLeftId: 'fsCreateCalLeft',
         calRightId: 'fsCreateCalRight',
         prefix: '创建时间：',
+        placeholder: '开始时间 ~ 结束时间',
         onChange: function (start, end, shortcut) {
           draft.createStart = start;
           draft.createEnd = end;
@@ -2911,6 +2912,7 @@
     calLeftId: 'createDateCalLeft',
     calRightId: 'createDateCalRight',
     prefix: '创建时间：',
+    placeholder: '开始时间 ~ 结束时间',
     onChange: function (start, end) {
       draft.createStart = start;
       draft.createEnd = end;

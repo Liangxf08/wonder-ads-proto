@@ -98,15 +98,47 @@
   color: var(--color-primary);
 }
 
+#logDrawer .drawer {
+  width: var(--modal-width-xlarge);
+}
+
+#logDrawer .log-filter {
+  position: relative;
+  z-index: 2;
+  flex-shrink: 0;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--color-border-2);
+}
+
+#logDrawer .log-filter > #logDateItem {
+  width: 280px;
+  flex: 0 0 280px;
+  max-width: 280px;
+}
+
+#logDateHost,
+#logDateHost .th-date { width: 100%; }
+
 #logDrawer .drawer__body {
-  padding-top: 24px;
-  padding-bottom: 24px;
+  position: relative;
+  z-index: 1;
+  padding-top: 16px;
+  padding-bottom: 16px;
+}
+
+#logDrawer .drawer__pager {
+  flex-shrink: 0;
+  border-top: 1px solid var(--color-border-2);
+  background: var(--color-bg-container);
+  padding: 12px 24px;
+}
+
+#logPagination[hidden] {
+  display: none !important;
 }
 
 .log-table-shell {
-  border: 1px solid var(--color-border-2);
-  border-radius: var(--border-radius-medium);
-  overflow: hidden;
+  overflow: auto;
 }
 
 .log-table {
@@ -119,10 +151,10 @@
 .log-table td {
   height: 44px;
   padding: 12px 16px;
-  border-bottom: 1px solid var(--color-border-2);
+  border: 1px solid var(--color-border-2);
   font-size: var(--font-size-body-2);
   text-align: left;
-  vertical-align: top;
+  vertical-align: middle;
 }
 
 .log-table th {
@@ -131,13 +163,37 @@
   font-weight: 600;
 }
 
-.log-table tr:last-child td {
-  border-bottom: none;
+.log-table--exec td {
+  height: auto;
 }
 
 .log-table__value {
-  line-height: 22px;
+  line-height: var(--size-5);
   word-break: break-all;
+}
+
+.log-entity__name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  line-height: var(--size-5);
+  color: var(--color-text-1);
+}
+
+.log-entity__id {
+  display: flex;
+  align-items: center;
+  gap: var(--size-1);
+  min-width: 0;
+}
+
+.log-entity__id-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--color-text-3);
+  font-size: var(--font-size-body-1);
+  line-height: var(--size-5);
 }
 
 .log-table__empty {
@@ -147,72 +203,16 @@
   font-size: var(--font-size-body-2);
 }
 
-.cfg-page {
-  flex: 1;
-  min-height: 0;
+#createDrawer .drawer {
+  width: var(--modal-width-xlarge, 1200px);
+}
+
+#createDrawer .drawer__body {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  overflow: hidden;
-}
-
-#listView[hidden],
-.cfg-page[hidden] { display: none !important; }
-
-.cfg-page__head {
-  flex-shrink: 0;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  height: 48px;
-  padding: 0 16px;
-  background: var(--color-white);
-  border-radius: 6px;
-  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05);
-}
-
-.cfg-page__back {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  padding: 0;
-  color: var(--color-text-2);
-  border-radius: var(--border-radius-medium);
-}
-
-.cfg-page__back svg { width: 12px; height: 12px; }
-
-.cfg-page__back:hover {
-  color: var(--color-primary);
-  background: var(--color-gray-hover);
-}
-
-.cfg-page__title {
-  flex: 1;
-  min-width: 0;
-  margin: 0;
-  font-size: var(--font-size-title-1);
-  font-weight: 600;
-  line-height: 24px;
-  color: var(--color-text-1);
-}
-
-.cfg-page__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.cfg-page__body {
-  flex: 1;
-  min-height: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  overflow: auto;
-  scrollbar-width: thin;
+  padding: 16px;
+  background: var(--color-bg-layout);
 }
 
 #campaignCfg[hidden],
@@ -250,92 +250,36 @@
 .th-w168 { width: 168px; flex: 0 0 168px; max-width: 100%; }
 .th-field { width: 480px; max-width: 100%; }
 
-#itemFilters .form-item__label { gap: 8px; }
-
-#itemFilters .filter-gear {
-  width: 32px;
-  height: 32px;
-  box-sizing: border-box;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: var(--border-radius-medium, 4px);
-  border: 1px solid var(--color-border-2, #E5E6EB);
-  background: var(--color-bg-container, #fff);
-  color: var(--color-text-1, #1D2129);
-  flex-shrink: 0;
-  cursor: pointer;
-}
-
-#itemFilters .filter-gear:hover {
-  color: var(--color-primary, #165DFF);
-  border-color: var(--color-primary, #165DFF);
-}
-
-#itemFilters .filter-gear svg { width: 16px; height: 16px; }
-
-.th-filter-tiles {
+.th-filter-line {
   display: flex;
+  align-items: flex-start;
   flex-wrap: wrap;
-  align-items: center;
   gap: 8px;
 }
 
-.th-filter-tiles .filter-item,
-.th-filter-tiles .filter-item--date { width: 200px; }
+.th-filter-field { width: 168px; flex: 0 0 168px; }
 
-.th-filter-tiles .th-select,
-.th-filter-tiles .select-trigger,
-.th-filter-tiles .date-range-trigger { width: 100%; }
+.th-filter-value { width: 464px; flex: 0 0 464px; min-width: 0; }
 
-.th-filter-empty {
-  color: var(--color-text-3, #86909C);
-  font-size: 14px;
-  line-height: 32px;
+.th-filter-value .th-select,
+.th-filter-value .select-trigger,
+.th-filter-value .date-range-trigger,
+.th-filter-value .input-clearable,
+.th-filter-value .filter-item,
+.th-filter-value .filter-item--date { width: 100%; }
+
+.th-filter-value .input { padding-right: 32px; }
+
+.th-filter-kw-wrap { width: 100%; }
+
+.th-filter-value .filter-item--date .date-range-trigger { padding-right: 32px; }
+
+.th-filter-value .input-clearable.has-value:hover .select-clear,
+.th-filter-value .input-clearable.has-value:focus-within .select-clear {
+  display: inline-flex;
 }
 
-#hostFilterModal .filter-check-grid {
-  display: flex;
-  flex-direction: column;
-  gap: var(--modal-form-item-gap, 20px);
-}
-
-#hostFilterModal .th-fs-row {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
-}
-
-#hostFilterModal .th-fs-item {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-  min-height: 32px;
-  font-size: 14px;
-  line-height: 22px;
-  color: var(--color-text-1, #1D2129);
-  cursor: pointer;
-}
-
-#hostFilterModal .th-fs-item input {
-  appearance: none;
-  width: 16px;
-  height: 16px;
-  margin: 0;
-  border: 1px solid var(--color-border-2, #E5E6EB);
-  border-radius: 2px;
-  background: var(--color-bg-container, #fff);
-  cursor: pointer;
-  flex-shrink: 0;
-}
-
-#hostFilterModal .th-fs-item input:hover { border-color: var(--color-primary, #165DFF); }
-
-#hostFilterModal .th-fs-item input:checked {
-  background: var(--color-primary, #165DFF) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23fff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3.5 8.5L6.5 11.5L12.5 4.5'/%3E%3C/svg%3E") center / 12px 12px no-repeat;
-  border-color: var(--color-primary, #165DFF);
-}
+#filterRows:empty + .th-add { margin-top: 0; }
 
 #logicSeg .seg__item,
 #effectSeg .seg__item {
@@ -344,16 +288,32 @@
   min-width: 168px;
 }
 
+#freqSeg .seg__item {
+  flex: 0 0 auto;
+  min-width: 88px;
+  padding: 0 12px;
+}
+
 .cfg-card .form-item.th-item-error .form-item__error { display: block; }
 
-.cfg-page .input.is-error:hover,
-.cfg-page .input.is-error:focus,
-.cfg-page .select-trigger.is-error:hover,
-.cfg-page .select-trigger.is-error:focus,
-.cfg-page .select-trigger.is-error.is-open,
-.cfg-page .date-range-trigger.is-error,
-.cfg-page .date-range-trigger.is-error:hover,
-.cfg-page .date-range-trigger.is-error.is-open {
+#createDrawer .form-item.th-item-error {
+  margin-bottom: calc(2px + 22px + var(--spacing-sm, 8px));
+}
+
+#createDrawer .form-item__error {
+  font-size: var(--font-size-body-2);
+  line-height: 22px;
+  white-space: normal;
+}
+
+#createDrawer .input.is-error:hover,
+#createDrawer .input.is-error:focus,
+#createDrawer .select-trigger.is-error:hover,
+#createDrawer .select-trigger.is-error:focus,
+#createDrawer .select-trigger.is-error.is-open,
+#createDrawer .date-range-trigger.is-error,
+#createDrawer .date-range-trigger.is-error:hover,
+#createDrawer .date-range-trigger.is-error.is-open {
   border-color: var(--color-danger-6);
   box-shadow: 0 0 0 2px rgba(245, 63, 63, 0.15);
 }
@@ -450,8 +410,16 @@
 
 .th-add svg { width: 14px; height: 14px; }
 
-.th-tips {
-  margin-top: 8px;
+.th-add:disabled {
+  color: var(--color-text-4);
+  cursor: not-allowed;
+}
+
+#itemMetrics .th-tips {
+  display: flex;
+  align-items: center;
+  min-height: var(--size-8, 32px);
+  margin-bottom: var(--spacing-sm);
   color: var(--color-text-3);
   font-size: 14px;
   line-height: 22px;
@@ -466,6 +434,7 @@
 
 #effectDateHost { width: 280px; flex: 0 0 280px; max-width: 100%; }
 .th-date { position: relative; width: 100%; }
+#effectDateWrap .date-range-trigger { padding-right: 32px; }
 
 .th-time-panel {
   display: none;

@@ -1195,7 +1195,8 @@
 
     function syncDateLabel() {
       if (!rangeStart) {
-        label.innerHTML = prefix + '<span class="muted">请选择</span>';
+        var emptyText = cfg.placeholder != null ? cfg.placeholder : '请选择';
+        label.innerHTML = prefix + '<span class="muted">' + escapeHtml(emptyText) + '</span>';
         return;
       }
       if (!rangeEnd) {
